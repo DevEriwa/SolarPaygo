@@ -88,8 +88,10 @@ namespace SolarPaygo.Api.Services
         /// </summary>
         public static async Task EvaluateDailyPenaltiesAsync(SolarDbContext db, ILogger logger, CancellationToken ct)
         {
+            // Evaluate any system with a TotalProductCost set — covers both loan customers
+            // (IsLoanFinanced=true) and direct buyers who have a product value tracked.
             var loanSystems = await db.SolarSystems
-                .Where(s => s.DeletedAt == null && s.IsLoanFinanced && s.LoanedCapital != null && s.LoanedCapital > 0)
+                .Where(s => s.DeletedAt == null && s.TotalProductCost != null && s.TotalProductCost > 0)
                 .ToListAsync(ct);
 
             if (loanSystems.Count == 0) return;

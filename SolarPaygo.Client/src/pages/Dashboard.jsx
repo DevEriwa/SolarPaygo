@@ -1142,7 +1142,35 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                               )}
                             </div>
 
-                            {/* ── IDIASCO LOAN FINANCING CONFIGURATION (OPTIONAL FOR EXTERNAL PRODUCTS) ── */}
+                            {/* ── PRODUCT VALUE & RELAY SETTINGS (applies to ALL customers — loan and direct buyers) ── */}
+                            <div style={{ marginTop: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '10px 12px' }}>
+                              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '8px', fontWeight: 600 }}>📦 Product & Payment Recovery Settings</div>
+                              <div style={{ marginBottom: '8px' }}>
+                                <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>
+                                  Total Product Value (₦) — <span style={{ color: 'var(--primary-accent)' }}>used for 1% daily penalty &amp; repossession threshold</span>
+                                </label>
+                                <input
+                                  type="number"
+                                  id={`loan-product-cost-${sys.id}`}
+                                  defaultValue={sys.totalProductCost || ''}
+                                  placeholder="e.g. 2500000"
+                                  style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem' }}
+                                />
+                              </div>
+                              <div style={{ background: 'rgba(0,0,0,0.2)', padding: '8px', borderRadius: '4px' }}>
+                                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.74rem', color: '#fca5a5', cursor: 'pointer' }}>
+                                  <input
+                                    type="checkbox"
+                                    id={`loan-autocut-${sys.id}`}
+                                    defaultChecked={!!sys.autoRelayCutOnUnmetQuota}
+                                    style={{ marginTop: '2px' }}
+                                  />
+                                  <span><strong>Auto Relay Cutoff:</strong> If customer doesn't meet monthly quota, switch relay OFF at month end until quota is topped up.</span>
+                                </label>
+                              </div>
+                            </div>
+
+                            {/* ── IDIASCO LOAN FINANCING CONFIGURATION (OPTIONAL — external dealer products only) ── */}
                             <div style={{ marginTop: '12px', background: 'rgba(59, 130, 246, 0.04)', border: '1px solid rgba(59, 130, 246, 0.25)', borderRadius: '6px', padding: '12px' }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                                 <div style={{ fontSize: '0.8rem', color: '#60a5fa', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -1158,17 +1186,7 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                 </label>
                               </div>
 
-                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
-                                <div>
-                                  <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>Total Product Value (₦)</label>
-                                  <input
-                                    type="number"
-                                    id={`loan-product-cost-${sys.id}`}
-                                    defaultValue={sys.totalProductCost || ''}
-                                    placeholder="e.g. 2500000"
-                                    style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem' }}
-                                  />
-                                </div>
+                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '10px' }}>
                                 <div>
                                   <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>Idiasco Loan Capital (₦)</label>
                                   <input
@@ -1179,9 +1197,6 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem' }}
                                   />
                                 </div>
-                              </div>
-
-                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '10px' }}>
                                 <div>
                                   <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>Monthly Interest (%)</label>
                                   <input
@@ -1192,27 +1207,6 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                     style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem' }}
                                   />
                                 </div>
-                                <div>
-                                  <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>Agreement Months</label>
-                                  <input
-                                    type="number"
-                                    id={`loan-months-${sys.id}`}
-                                    defaultValue={sys.agreementMonths || 6}
-                                    style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem' }}
-                                  />
-                                </div>
-                              </div>
-
-                              <div style={{ marginBottom: '10px', background: 'rgba(0,0,0,0.2)', padding: '8px', borderRadius: '4px' }}>
-                                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.74rem', color: '#fca5a5', cursor: 'pointer' }}>
-                                  <input 
-                                    type="checkbox" 
-                                    id={`loan-autocut-${sys.id}`}
-                                    defaultChecked={!!sys.autoRelayCutOnUnmetQuota}
-                                    style={{ marginTop: '2px' }}
-                                  />
-                                  <span><strong>Auto Relay Cutoff:</strong> If customer doesn't meet monthly quota, switch relay OFF at month end until quota is topped up.</span>
-                                </label>
                               </div>
 
                               {/* Repossession / default warning banner if flagged */}
@@ -1240,7 +1234,6 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                   const prodCost = document.getElementById(`loan-product-cost-${sys.id}`)?.value;
                                   const capital = document.getElementById(`loan-capital-${sys.id}`)?.value;
                                   const interest = document.getElementById(`loan-interest-${sys.id}`)?.value;
-                                  const months = document.getElementById(`loan-months-${sys.id}`)?.value;
                                   const autoCut = document.getElementById(`loan-autocut-${sys.id}`)?.checked ?? false;
 
                                   handleUpdateLoanConfig(sys.id, {
@@ -1248,7 +1241,6 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                     totalProductCost: prodCost ? parseFloat(prodCost) : null,
                                     loanedCapital: capital ? parseFloat(capital) : null,
                                     monthlyLoanInterestPercent: interest ? parseFloat(interest) : 10.0,
-                                    agreementMonths: months ? parseInt(months, 10) : 6,
                                     autoRelayCutOnUnmetQuota: autoCut
                                   });
                                 }}
@@ -1256,7 +1248,7 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                 className="action-btn"
                                 style={{ width: '100%', padding: '7px 14px', background: '#3b82f6', borderColor: '#3b82f6', color: 'white', fontSize: '0.8rem', fontWeight: 600 }}
                               >
-                                {updatingLoanConfig[sys.id] ? 'Saving...' : '💾 Save Loan Financing Settings'}
+                                {updatingLoanConfig[sys.id] ? 'Saving...' : '💾 Save Product & Loan Settings'}
                               </button>
                             </div>
 
