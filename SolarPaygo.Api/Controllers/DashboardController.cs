@@ -82,7 +82,7 @@ namespace SolarPaygo.Api.Controllers
                 s.GeneratorCapacity,
                 s.AgreementMonths, s.AgreementStartDate, s.PricePlanId,
                 s.IsLoanFinanced, s.TotalProductCost, s.LoanedCapital, s.MonthlyLoanInterestPercent,
-                s.AutoRelayCutOnUnmetQuota, s.AccumulatedDailyPenalty, s.LastPenaltyAccrualDate, s.IsRepossessionFlagged,
+                s.AutoRelayCutOnUnmetQuota, s.AccumulatedDailyPenalty, s.DailyPenaltyPercent, s.LastPenaltyAccrualDate, s.IsRepossessionFlagged,
                 PricePlan = s.PricePlan == null ? null : new {
                     s.PricePlan.Id, s.PricePlan.Band, s.PricePlan.Name, s.PricePlan.PricePerKwh,
                     s.PricePlan.LoyaltyDiscountEnabled, s.PricePlan.LoyaltyThresholdKwh, s.PricePlan.LoyaltyDiscountPercent,
@@ -674,6 +674,7 @@ namespace SolarPaygo.Api.Controllers
             public decimal? LoanedCapital { get; set; }            // loan customers only
             public decimal MonthlyLoanInterestPercent { get; set; } = 10.0M; // loan customers only
             public bool AutoRelayCutOnUnmetQuota { get; set; }     // applies to ALL customers
+            public decimal DailyPenaltyPercent { get; set; } = 1.0M; // configurable daily penalty % after agreement ends
             // AgreementMonths intentionally removed — handled by the dedicated /agreement-months endpoint
         }
 
@@ -693,6 +694,8 @@ namespace SolarPaygo.Api.Controllers
             }
             system.AutoRelayCutOnUnmetQuota = req.AutoRelayCutOnUnmetQuota;
             // AgreementMonths is managed exclusively by the /agreement-months endpoint — not touched here.
+            if (req.DailyPenaltyPercent > 0)
+                system.DailyPenaltyPercent = req.DailyPenaltyPercent;
 
             await _context.SaveChangesAsync();
 
@@ -707,6 +710,7 @@ namespace SolarPaygo.Api.Controllers
                 system.LoanedCapital,
                 system.MonthlyLoanInterestPercent,
                 system.AutoRelayCutOnUnmetQuota,
+                system.DailyPenaltyPercent,
                 system.AgreementMonths,
                 system.IsRepossessionFlagged
             });

@@ -128,8 +128,9 @@ namespace SolarPaygo.Api.Services
 
                 if (remainingBalance > 0)
                 {
-                    // 1% daily penalty on whatever is left to be paid
-                    decimal dailyPenalty = Math.Round(remainingBalance * 0.01m, 2);
+                    // Configurable daily penalty rate (default 1%) on whatever is left to be paid
+                    decimal penaltyRate = sys.DailyPenaltyPercent > 0 ? sys.DailyPenaltyPercent / 100m : 0.01m;
+                    decimal dailyPenalty = Math.Round(remainingBalance * penaltyRate, 2);
                     sys.AccumulatedDailyPenalty += dailyPenalty;
                     sys.LastPenaltyAccrualDate = today;
 
