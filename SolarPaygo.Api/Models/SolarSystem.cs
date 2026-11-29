@@ -85,8 +85,9 @@ namespace SolarPaygo.Api.Models
         public decimal? LoanedCapital { get; set; } // e.g. 1,000,000 NGN loaned by Idiasco
         public decimal MonthlyLoanInterestPercent { get; set; } = 10.0M; // 10% monthly interest on loaned capital
         public bool AutoRelayCutOnUnmetQuota { get; set; } = false; // When true: at month end, cut relay if monthly quota unmet; auto-close when quota paid
-        public decimal AccumulatedDailyPenalty { get; set; } = 0.0M; // 1% daily penalty accumulated on unpaid balance after agreement duration + 1 day grace
-        public DateTime? LastPenaltyAccrualDate { get; set; } // Tracks the last day 1% penalty was accrued
+        public decimal AccumulatedDailyPenalty { get; set; } = 0.0M; // daily penalty accumulated on unpaid balance after agreement duration + 1 day grace
+        public decimal DailyPenaltyPercent { get; set; } = 1.0M; // configurable daily penalty rate (default 1%). Applied after agreement + grace period ends.
+        public DateTime? LastPenaltyAccrualDate { get; set; } // Tracks the last day penalty was accrued
         public bool IsRepossessionFlagged { get; set; } = false; // Triggered when remaining unpaid balance + penalties >= TotalProductCost
     }
 }

@@ -339,6 +339,11 @@ using (var scope = app.Services.CreateScope())
                 ALTER TABLE SolarSystems ADD IsRepossessionFlagged BIT NOT NULL DEFAULT 0;
             END
 
+            IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('SolarSystems') AND name = 'DailyPenaltyPercent')
+            BEGIN
+                ALTER TABLE SolarSystems ADD DailyPenaltyPercent DECIMAL(18,2) NOT NULL DEFAULT 1.00;
+            END
+
             IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('GeneratorCapacities') AND name = 'OverloadThresholdPercent')
             BEGIN
                 ALTER TABLE GeneratorCapacities ADD OverloadThresholdPercent INT NOT NULL DEFAULT 90;

@@ -5,7 +5,7 @@ import { BASE_URL } from '../config';
 
 export default function Dashboard({ dashboardData, loading, refreshData, pricePlans = [] }) {
   const [filter, setFilter] = useState('All');
-  
+
   // Registration modal states
   const [activeView, setActiveView] = useState('generators'); // 'generators' or 'customers'
   const [expandedCustomerId, setExpandedCustomerId] = useState(null);
@@ -43,7 +43,7 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
         try {
           const parsed = JSON.parse(errText);
           errMsg = parsed.message || parsed.title || errText;
-        } catch {}
+        } catch { }
         setDeleteError(errMsg || `Server returned error (${response.status})`);
       }
     } catch (err) {
@@ -129,6 +129,7 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
   const [updatingLoanConfig, setUpdatingLoanConfig] = useState({});
   const [loanConfigSuccess, setLoanConfigSuccess] = useState({});
   const [loanConfigError, setLoanConfigError] = useState({});
+  const [loanSchemeEnabled, setLoanSchemeEnabled] = useState({});
 
   const handleUpdateLoanConfig = async (sysId, configData) => {
     setUpdatingLoanConfig(prev => ({ ...prev, [sysId]: true }));
@@ -324,7 +325,7 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
 
     try {
       const token = localStorage.getItem('token');
-            let formattedDob = regDob;
+      let formattedDob = regDob;
       if (regDob && regDob.includes('-')) {
         const [y, m, d] = regDob.split('-');
         if (y && m && d) formattedDob = `${m.padStart(2, '0')}/${d.padStart(2, '0')}/${y}`;
@@ -475,8 +476,8 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
       });
       if (response.ok) {
         const data = await response.json();
-        setCustomerTransactions(prev => ({ 
-          ...prev, 
+        setCustomerTransactions(prev => ({
+          ...prev,
           [systemId]: Array.isArray(data) ? data : (data.recentTransactions || [])
         }));
       }
@@ -500,7 +501,7 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
       const token = localStorage.getItem('token');
       const config = {
         method: 'POST',
-        headers: { 
+        headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
@@ -508,10 +509,10 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
       if (body) {
         config.body = JSON.stringify(body);
       }
-      
+
       const response = await fetch(`${BASE_URL}/dashboard/systems/${id}/${action}`, config);
       const data = await response.json();
-      
+
       if (response.ok) {
         setStronTokenResult({
           token: data.token || null,
@@ -550,10 +551,10 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
     : selectedGroupTab === 'Ungrouped'
       ? systems.filter(s => !s.deviceGroupId && !s.deviceGroup)
       : systems.filter(s => {
-          if (s.deviceGroup && s.deviceGroup.name === selectedGroupTab) return true;
-          const g = deviceGroups.find(dg => dg.name === selectedGroupTab);
-          return g && s.deviceGroupId === g.id;
-        });
+        if (s.deviceGroup && s.deviceGroup.name === selectedGroupTab) return true;
+        const g = deviceGroups.find(dg => dg.name === selectedGroupTab);
+        return g && s.deviceGroupId === g.id;
+      });
 
   const customerFilteredSystems = groupFilteredSystems.filter(s => matchesSearch(s, searchTerm));
 
@@ -589,14 +590,14 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
           <button
-          onClick={() => { fetchRecycleBin(); setRecycleBinOpen(true); }}
-          className="action-btn"
-          style={{ flexDirection: 'row', gap: '8px', padding: '8px 16px', background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}
-        >
-          🗑️ Recycle Bin
-        </button>
+            onClick={() => { fetchRecycleBin(); setRecycleBinOpen(true); }}
+            className="action-btn"
+            style={{ flexDirection: 'row', gap: '8px', padding: '8px 16px', background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}
+          >
+            🗑️ Recycle Bin
+          </button>
 
-        <button onClick={() => { setRegSuccess(false); setRegError(null); setIsRegisterOpen(true); }} className="action-btn" style={{ background: 'var(--primary-accent)', color: 'var(--bg-dark)', borderColor: 'var(--primary-accent)', flexDirection: 'row', gap: '8px', padding: '8px 16px' }}>
+          <button onClick={() => { setRegSuccess(false); setRegError(null); setIsRegisterOpen(true); }} className="action-btn" style={{ background: 'var(--primary-accent)', color: 'var(--bg-dark)', borderColor: 'var(--primary-accent)', flexDirection: 'row', gap: '8px', padding: '8px 16px' }}>
             <Plus size={18} /> Register Generator
           </button>
           <div className="live-badge" style={{
@@ -612,11 +613,11 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
 
       {/* View Switcher Tabs */}
       <div style={{ display: 'flex', gap: '12px', marginBottom: '28px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
-        <button 
-          onClick={() => setActiveView('generators')} 
+        <button
+          onClick={() => setActiveView('generators')}
           style={{
-            padding: '10px 20px', 
-            borderRadius: '6px', 
+            padding: '10px 20px',
+            borderRadius: '6px',
             background: activeView === 'generators' ? 'var(--primary-accent)' : 'transparent',
             color: activeView === 'generators' ? 'var(--bg-dark)' : 'var(--text-muted)',
             border: 'none',
@@ -631,11 +632,11 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
         >
           ⚡ Generators & Telemetry
         </button>
-        <button 
-          onClick={() => setActiveView('customers')} 
+        <button
+          onClick={() => setActiveView('customers')}
           style={{
-            padding: '10px 20px', 
-            borderRadius: '6px', 
+            padding: '10px 20px',
+            borderRadius: '6px',
             background: activeView === 'customers' ? 'var(--primary-accent)' : 'transparent',
             color: activeView === 'customers' ? 'var(--bg-dark)' : 'var(--text-muted)',
             border: 'none',
@@ -650,11 +651,11 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
         >
           👤 Customer Profiles & Payments
         </button>
-        <button 
-          onClick={() => setActiveView('investors')} 
+        <button
+          onClick={() => setActiveView('investors')}
           style={{
-            padding: '10px 20px', 
-            borderRadius: '6px', 
+            padding: '10px 20px',
+            borderRadius: '6px',
             background: activeView === 'investors' ? 'var(--primary-accent)' : 'transparent',
             color: activeView === 'investors' ? 'var(--bg-dark)' : 'var(--text-muted)',
             border: 'none',
@@ -675,653 +676,683 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
         <div>
           {/* STATS GRID */}
           <div className="stats-grid">
-        <div className="stat-card">
-          <h3>Total Devices</h3>
-          <div className="value blue">{systems.length}</div>
-          <div className="sub-text">Registered systems</div>
-        </div>
-        <div className="stat-card">
-          <h3>Active</h3>
-          <div className="value green">{activeSystems.length}</div>
-          <div className="sub-text">Currently running</div>
-        </div>
-        <div className="stat-card">
-          <h3>Locked</h3>
-          <div className="value red">{lockedSystems.length}</div>
-          <div className="sub-text">Prepaid balance depleted</div>
-        </div>
-        <div className="stat-card">
-          <h3>Revenue Today</h3>
-          <div className="value yellow">{formatNaira(summary.revenueToday || summary.RevenueToday || 0)}</div>
-          <div className="sub-text">{(summary.recentPayments || summary.RecentPayments || []).length} transactions</div>
-        </div>
-      </div>
+            <div className="stat-card">
+              <h3>Total Devices</h3>
+              <div className="value blue">{systems.length}</div>
+              <div className="sub-text">Registered systems</div>
+            </div>
+            <div className="stat-card">
+              <h3>Active</h3>
+              <div className="value green">{activeSystems.length}</div>
+              <div className="sub-text">Currently running</div>
+            </div>
+            <div className="stat-card">
+              <h3>Locked</h3>
+              <div className="value red">{lockedSystems.length}</div>
+              <div className="sub-text">Prepaid balance depleted</div>
+            </div>
+            <div className="stat-card">
+              <h3>Revenue Today</h3>
+              <div className="value yellow">{formatNaira(summary.revenueToday || summary.RevenueToday || 0)}</div>
+              <div className="sub-text">{(summary.recentPayments || summary.RecentPayments || []).length} transactions</div>
+            </div>
+          </div>
 
-      {/* SOLAR GENERATOR UNITS SECTION */}
-      <div className="glass-panel">
-        {/* Device Group / Tab Selector */}
-        {deviceGroups.length > 0 && (
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', overflowX: 'auto', paddingBottom: '8px', borderBottom: '1px solid var(--border-color)' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', fontWeight: 'bold', marginRight: '4px' }}>
-              🏷️ Group Tabs:
-            </span>
-            <button
-              className={`filter-tab ${selectedGroupTab === 'All' ? 'active' : ''}`}
-              onClick={() => setSelectedGroupTab('All')}
-              style={{ fontSize: '0.82rem', padding: '6px 14px' }}
-            >
-              All Groups ({systems.length})
-            </button>
-            {deviceGroups.map(g => {
-              const count = systems.filter(s => s.deviceGroupId === g.id || (s.deviceGroup && s.deviceGroup.name === g.name)).length;
-              return (
+          {/* SOLAR GENERATOR UNITS SECTION */}
+          <div className="glass-panel">
+            {/* Device Group / Tab Selector */}
+            {deviceGroups.length > 0 && (
+              <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', overflowX: 'auto', paddingBottom: '8px', borderBottom: '1px solid var(--border-color)' }}>
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', fontWeight: 'bold', marginRight: '4px' }}>
+                  🏷️ Group Tabs:
+                </span>
                 <button
-                  key={g.id}
-                  className={`filter-tab ${selectedGroupTab === g.name ? 'active' : ''}`}
-                  onClick={() => setSelectedGroupTab(g.name)}
+                  className={`filter-tab ${selectedGroupTab === 'All' ? 'active' : ''}`}
+                  onClick={() => setSelectedGroupTab('All')}
                   style={{ fontSize: '0.82rem', padding: '6px 14px' }}
                 >
-                  {g.name} ({count})
+                  All Groups ({systems.length})
                 </button>
-              );
-            })}
-            <button
-              className={`filter-tab ${selectedGroupTab === 'Ungrouped' ? 'active' : ''}`}
-              onClick={() => setSelectedGroupTab('Ungrouped')}
-              style={{ fontSize: '0.82rem', padding: '6px 14px' }}
-            >
-              Ungrouped ({systems.filter(s => !s.deviceGroupId && !s.deviceGroup).length})
-            </button>
-          </div>
-        )}
-
-        <div className="panel-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
-          <h2>Solar Systems Status {selectedGroupTab !== 'All' ? `(${selectedGroupTab})` : ''}</h2>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-            <div style={{ position: 'relative', width: '250px' }}>
-              <Search size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-              <input
-                type="text"
-                placeholder="Search device, meter, customer..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '7px 28px 7px 32px',
-                  borderRadius: '6px',
-                  border: '1px solid var(--border-color)',
-                  background: 'rgba(255,255,255,0.04)',
-                  color: 'white',
-                  fontSize: '0.84rem',
-                  outline: 'none'
-                }}
-              />
-              {searchTerm && (
+                {deviceGroups.map(g => {
+                  const count = systems.filter(s => s.deviceGroupId === g.id || (s.deviceGroup && s.deviceGroup.name === g.name)).length;
+                  return (
+                    <button
+                      key={g.id}
+                      className={`filter-tab ${selectedGroupTab === g.name ? 'active' : ''}`}
+                      onClick={() => setSelectedGroupTab(g.name)}
+                      style={{ fontSize: '0.82rem', padding: '6px 14px' }}
+                    >
+                      {g.name} ({count})
+                    </button>
+                  );
+                })}
                 <button
-                  onClick={() => setSearchTerm('')}
-                  style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1rem', lineHeight: 1 }}
+                  className={`filter-tab ${selectedGroupTab === 'Ungrouped' ? 'active' : ''}`}
+                  onClick={() => setSelectedGroupTab('Ungrouped')}
+                  style={{ fontSize: '0.82rem', padding: '6px 14px' }}
                 >
-                  Ã—
+                  Ungrouped ({systems.filter(s => !s.deviceGroupId && !s.deviceGroup).length})
                 </button>
-              )}
+              </div>
+            )}
+
+            <div className="panel-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
+              <h2>Solar Systems Status {selectedGroupTab !== 'All' ? `(${selectedGroupTab})` : ''}</h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                <div style={{ position: 'relative', width: '250px' }}>
+                  <Search size={15} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                  <input
+                    type="text"
+                    placeholder="Search device, meter, customer..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '7px 28px 7px 32px',
+                      borderRadius: '6px',
+                      border: '1px solid var(--border-color)',
+                      background: 'rgba(255,255,255,0.04)',
+                      color: 'white',
+                      fontSize: '0.84rem',
+                      outline: 'none'
+                    }}
+                  />
+                  {searchTerm && (
+                    <button
+                      onClick={() => setSearchTerm('')}
+                      style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '1rem', lineHeight: 1 }}
+                    >
+                      Ã—
+                    </button>
+                  )}
+                </div>
+                <div className="filter-tabs">
+                  {['All', 'Active', 'Locked', 'Disabled'].map(f => (
+                    <button key={f} className={`filter-tab ${filter === f ? 'active' : ''}`} onClick={() => setFilter(f)}>
+                      {f}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
-            <div className="filter-tabs">
-              {['All', 'Active', 'Locked', 'Disabled'].map(f => (
-                <button key={f} className={`filter-tab ${filter === f ? 'active' : ''}`} onClick={() => setFilter(f)}>
-                  {f}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
 
-        {relayError && (
-          <div style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)', color: 'var(--danger)', borderRadius: '8px', padding: '10px 16px', margin: '0 0 12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.88rem' }}>
-            <span>⚠️ {relayError}</span>
-            <button onClick={() => setRelayError(null)} style={{ background: 'transparent', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1 }}>Ã—</button>
-          </div>
-        )}
+            {relayError && (
+              <div style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)', color: 'var(--danger)', borderRadius: '8px', padding: '10px 16px', margin: '0 0 12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.88rem' }}>
+                <span>⚠️ {relayError}</span>
+                <button onClick={() => setRelayError(null)} style={{ background: 'transparent', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1 }}>Ã—</button>
+              </div>
+            )}
 
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Device & Customer</th>
-              <th>Squad Virtual Account</th>
-              <th>Naira Balance</th>
-              <th>Meter Live Telemetry</th>
-              <th>Energy Remaining</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredSystems.map(sys => {
-              const s = sys.status.toLowerCase();
-              const totalBought = sys.cumulativeKwhBought || 0;
-              const totalUsed = sys.cumulativeKwhConsumed || 0;
-              const remaining = sys.availableUnits || 0;
-              const generatorCapacityKw = parseFloat((sys.generatorCapacity || '2KV').replace(/[^0-9.]/g, '')) || 2;
-              const maxCapacityKwh = generatorCapacityKw * 100; // display scale
-              const percent = Math.min((remaining / Math.max(totalBought, 1)) * 100, 100).toFixed(0);
-              const plan = sys.pricePlan;
-              const loyaltyActive = plan
-                ? (plan.loyaltyDiscountEnabled && sys.cumulativeKwhConsumed >= plan.loyaltyThresholdKwh)
-                : (sys.cumulativeKwhConsumed >= 500);
-              const effectiveRate = plan
-                ? (loyaltyActive ? plan.pricePerKwh * (1 - plan.loyaltyDiscountPercent / 100) : plan.pricePerKwh)
-                : (loyaltyActive ? 1250 : 2500);
-              const isDiscounted = loyaltyActive;
-                         return (
-                <React.Fragment key={sys.id}>
-                  <tr 
-                    onClick={() => { 
-                      setExpandedSystemId(expandedSystemId === sys.id ? null : sys.id); 
-                      setStronTokenResult(null); 
-                    }} 
-                    style={{ cursor: 'pointer', background: expandedSystemId === sys.id ? 'rgba(255,255,255,0.02)' : '' }}
-                  >
-                    {/* Device Info */}
-                    <td>
-                      <div className="device-name">{sys.ownerName || 'Unknown Unit'}</div>
-                      <div className="device-id">{sys.hardwareId}</div>
-                      {sys.stronMeterId && (
-                        <div style={{ fontSize: '0.8rem', color: 'var(--primary-accent)', marginTop: '4px', fontFamily: 'monospace' }}>
-                          Meter: {sys.stronMeterId}
-                        </div>
-                      )}
-                      <div style={{ marginTop: '4px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                        {sys.generatorCapacity && (
-                          <span style={{ background: 'rgba(250,200,50,0.12)', color: '#f5c842', padding: '2px 7px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold', fontFamily: 'monospace' }}>
-                            ⚡ {sys.generatorCapacity}
-                          </span>
-                        )}
-                        {sys.deviceGroup ? (
-                          <span style={{ background: 'rgba(59,130,246,0.15)', color: '#3b82f6', padding: '2px 7px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold' }}>
-                            🏷️ {sys.deviceGroup.name}
-                          </span>
-                        ) : null}
-                      </div>
-                    </td>
-                    
-                    {/* Virtual Account details */}
-                    <td>
-                      {sys.virtualAccountNumber ? (
-                        <div>
-                          <div style={{ fontWeight: '600', fontSize: '0.9rem', color: '#3b82f6' }}>{sys.virtualAccountNumber}</div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{sys.virtualBankName}</div>
-                        </div>
-                      ) : (
-                        <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No VA Assigned</span>
-                      )}
-                    </td>
-
-                    {/* Cash Balance */}
-                    <td>
-                      <div style={{ fontSize: '1.05rem', fontWeight: 'bold', color: sys.prepaidNairaBalance > 0 ? 'var(--success)' : 'var(--danger)' }}>
-                        {formatNaira(sys.prepaidNairaBalance)}
-                      </div>
-                      {/* Pending Wallet - mirrors what the customer sees on their dashboard */}
-                      <div
-                        title="Money paid that hasn't converted into an energy token yet"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '5px', color: sys.pendingWalletBalance > 0 ? '#facc15' : 'var(--text-muted)', fontSize: '0.8rem', fontWeight: 600 }}
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Device & Customer</th>
+                  <th>Squad Virtual Account</th>
+                  <th>Naira Balance</th>
+                  <th>Meter Live Telemetry</th>
+                  <th>Energy Remaining</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredSystems.map(sys => {
+                  const s = sys.status.toLowerCase();
+                  const totalBought = sys.cumulativeKwhBought || 0;
+                  const totalUsed = sys.cumulativeKwhConsumed || 0;
+                  const remaining = sys.availableUnits || 0;
+                  const generatorCapacityKw = parseFloat((sys.generatorCapacity || '2KV').replace(/[^0-9.]/g, '')) || 2;
+                  const maxCapacityKwh = generatorCapacityKw * 100; // display scale
+                  const percent = Math.min((remaining / Math.max(totalBought, 1)) * 100, 100).toFixed(0);
+                  const plan = sys.pricePlan;
+                  const loyaltyActive = plan
+                    ? (plan.loyaltyDiscountEnabled && sys.cumulativeKwhConsumed >= plan.loyaltyThresholdKwh)
+                    : (sys.cumulativeKwhConsumed >= 500);
+                  const effectiveRate = plan
+                    ? (loyaltyActive ? plan.pricePerKwh * (1 - plan.loyaltyDiscountPercent / 100) : plan.pricePerKwh)
+                    : (loyaltyActive ? 1250 : 2500);
+                  const isDiscounted = loyaltyActive;
+                  return (
+                    <React.Fragment key={sys.id}>
+                      <tr
+                        onClick={() => {
+                          setExpandedSystemId(expandedSystemId === sys.id ? null : sys.id);
+                          setStronTokenResult(null);
+                        }}
+                        style={{ cursor: 'pointer', background: expandedSystemId === sys.id ? 'rgba(255,255,255,0.02)' : '' }}
                       >
-                        <Coins size={12} /> Wallet: {formatNaira(sys.pendingWalletBalance)}
-                      </div>
-                      {/* Tariff Label */}
-                      <div style={{ marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                        {plan && (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', background: 'rgba(59,130,246,0.15)', color: '#3b82f6', padding: '2px 6px', borderRadius: '4px', fontSize: '0.65rem', fontWeight: 'bold', width: 'fit-content' }}>
-                            {plan.name || `Band ${plan.band}`}
-                          </span>
-                        )}
-                        {isDiscounted ? (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', background: 'rgba(16,185,129,0.15)', color: 'var(--success)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold', width: 'fit-content' }}>
-                            <BadgeCheck size={10} /> {plan ? `${plan.loyaltyDiscountPercent}% Disc.` : '50% Disc.'} (₦{effectiveRate.toFixed(0)}/kWh)
-                          </span>
-                        ) : (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', background: 'rgba(255,255,255,0.03)', color: 'var(--text-muted)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.7rem', width: 'fit-content' }}>
-                            Std. Tariff (₦{effectiveRate.toFixed(0)}/kWh)
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Meter Live Telemetry */}
-                    <td>
-                      {sys.stronMeterId ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.8rem', fontFamily: 'monospace' }}>
-                          <div style={{ display: 'flex', gap: '8px', color: 'var(--text-main)' }}>
-                            <span>{sys.voltage?.toFixed(1) || '0.0'}V</span>
-                            <span>Â·</span>
-                            <span>{sys.current?.toFixed(2) || '0.00'}A</span>
-                            <span>Â·</span>
-                            <span style={{ color: 'var(--primary-accent)' }}>{sys.power?.toFixed(0) || '0'}W</span>
-                          </div>
-                          <div style={{ display: 'flex', gap: '6px', marginTop: '2px' }}>
-                            {sys.relayState === "1" ? (
-                              <span style={{ background: 'rgba(16, 185, 129, 0.1)', color: 'var(--success)', padding: '1px 5px', borderRadius: '4px', fontSize: '0.7rem' }}>Relay Closed</span>
-                            ) : (
-                              <span style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--danger)', padding: '1px 5px', borderRadius: '4px', fontSize: '0.7rem' }}>Relay Open (Cut)</span>
+                        {/* Device Info */}
+                        <td>
+                          <div className="device-name">{sys.ownerName || 'Unknown Unit'}</div>
+                          <div className="device-id">{sys.hardwareId}</div>
+                          {sys.stronMeterId && (
+                            <div style={{ fontSize: '0.8rem', color: 'var(--primary-accent)', marginTop: '4px', fontFamily: 'monospace' }}>
+                              Meter: {sys.stronMeterId}
+                            </div>
+                          )}
+                          <div style={{ marginTop: '4px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            {sys.generatorCapacity && (
+                              <span style={{ background: 'rgba(250,200,50,0.12)', color: '#f5c842', padding: '2px 7px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold', fontFamily: 'monospace' }}>
+                                ⚡ {sys.generatorCapacity}
+                              </span>
                             )}
-                            
-                            {sys.coverState === "1" && (
-                              <span style={{ background: 'rgba(245, 158, 11, 0.15)', color: 'var(--warning)', padding: '1px 5px', borderRadius: '4px', fontSize: '0.7rem', display: 'flex', alignItems: 'center', gap: '2px' }}>
-                                <ShieldAlert size={10} /> Tamper
+                            {sys.deviceGroup ? (
+                              <span style={{ background: 'rgba(59,130,246,0.15)', color: '#3b82f6', padding: '2px 7px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold' }}>
+                                🏷️ {sys.deviceGroup.name}
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+
+                        {/* Virtual Account details */}
+                        <td>
+                          {sys.virtualAccountNumber ? (
+                            <div>
+                              <div style={{ fontWeight: '600', fontSize: '0.9rem', color: '#3b82f6' }}>{sys.virtualAccountNumber}</div>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{sys.virtualBankName}</div>
+                            </div>
+                          ) : (
+                            <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>No VA Assigned</span>
+                          )}
+                        </td>
+
+                        {/* Cash Balance */}
+                        <td>
+                          <div style={{ fontSize: '1.05rem', fontWeight: 'bold', color: sys.prepaidNairaBalance > 0 ? 'var(--success)' : 'var(--danger)' }}>
+                            {formatNaira(sys.prepaidNairaBalance)}
+                          </div>
+                          {/* Pending Wallet - mirrors what the customer sees on their dashboard */}
+                          <div
+                            title="Money paid that hasn't converted into an energy token yet"
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '5px', color: sys.pendingWalletBalance > 0 ? '#facc15' : 'var(--text-muted)', fontSize: '0.8rem', fontWeight: 600 }}
+                          >
+                            <Coins size={12} /> Wallet: {formatNaira(sys.pendingWalletBalance)}
+                          </div>
+                          {/* Tariff Label */}
+                          <div style={{ marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                            {plan && (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', background: 'rgba(59,130,246,0.15)', color: '#3b82f6', padding: '2px 6px', borderRadius: '4px', fontSize: '0.65rem', fontWeight: 'bold', width: 'fit-content' }}>
+                                {plan.name || `Band ${plan.band}`}
+                              </span>
+                            )}
+                            {isDiscounted ? (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', background: 'rgba(16,185,129,0.15)', color: 'var(--success)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 'bold', width: 'fit-content' }}>
+                                <BadgeCheck size={10} /> {plan ? `${plan.loyaltyDiscountPercent}% Disc.` : '50% Disc.'} (₦{effectiveRate.toFixed(0)}/kWh)
+                              </span>
+                            ) : (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', background: 'rgba(255,255,255,0.03)', color: 'var(--text-muted)', padding: '2px 6px', borderRadius: '4px', fontSize: '0.7rem', width: 'fit-content' }}>
+                                Std. Tariff (₦{effectiveRate.toFixed(0)}/kWh)
                               </span>
                             )}
                           </div>
-                        </div>
-                      ) : (
-                        <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Telemetry Offline</span>
-                      )}
-                    </td>
+                        </td>
 
-                    {/* Energy units Remaining */}
-                    <td>
-                      <div className="progress-container">
-                        <div className="progress-track">
-                          <div className={`progress-fill ${s}`} style={{ width: `${percent}%` }}></div>
-                        </div>
-                        <div className="progress-text" style={{ color: remaining > 0 ? 'var(--success)' : 'var(--danger)' }}>
-                          {remaining.toFixed(2)} kWh remaining
-                        </div>
-                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                          <span>📥 Bought: <strong>{totalBought.toFixed(2)} kWh</strong></span>
-                          <span>📤 Used: <strong>{totalUsed.toFixed(2)} kWh</strong></span>
-                        </div>
-                      </div>
-                    </td>
+                        {/* Meter Live Telemetry */}
+                        <td>
+                          {sys.stronMeterId ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.8rem', fontFamily: 'monospace' }}>
+                              <div style={{ display: 'flex', gap: '8px', color: 'var(--text-main)' }}>
+                                <span>{sys.voltage?.toFixed(1) || '0.0'}V</span>
+                                <span>Â·</span>
+                                <span>{sys.current?.toFixed(2) || '0.00'}A</span>
+                                <span>Â·</span>
+                                <span style={{ color: 'var(--primary-accent)' }}>{sys.power?.toFixed(0) || '0'}W</span>
+                              </div>
+                              <div style={{ display: 'flex', gap: '6px', marginTop: '2px' }}>
+                                {sys.relayState === "1" ? (
+                                  <span style={{ background: 'rgba(16, 185, 129, 0.1)', color: 'var(--success)', padding: '1px 5px', borderRadius: '4px', fontSize: '0.7rem' }}>Relay Closed</span>
+                                ) : (
+                                  <span style={{ background: 'rgba(239, 68, 68, 0.1)', color: 'var(--danger)', padding: '1px 5px', borderRadius: '4px', fontSize: '0.7rem' }}>Relay Open (Cut)</span>
+                                )}
 
-                    {/* Row actions */}
-                    <td>
-                      <div className="action-buttons" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                        {/* Open Relay Condition Badge for Loan Customers */}
-                        {sys.autoRelayCutOnUnmetQuota && (
-                          <span 
-                            title="Open Relay Condition: Power cuts at month end if monthly quota is not met until topped up."
-                            style={{ 
-                              background: 'rgba(239, 68, 68, 0.15)', 
-                              color: '#ef4444', 
-                              border: '1px solid rgba(239, 68, 68, 0.4)', 
-                              padding: '4px 8px', 
-                              borderRadius: '4px', 
-                              fontSize: '0.72rem', 
-                              fontWeight: 700,
-                              whiteSpace: 'nowrap',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px'
-                            }}
-                          >
-                            ⚠️ Open Relay
-                          </span>
-                        )}
-
-                        {/* Asset Repossession Flag */}
-                        {sys.isRepossessionFlagged && (
-                          <span 
-                            title="Asset Repossession Flag: Remaining balance + daily penalties has reached or exceeded Total Product Cost. Retrieve equipment."
-                            style={{ 
-                              background: '#ef4444', 
-                              color: 'white', 
-                              padding: '4px 8px', 
-                              borderRadius: '4px', 
-                              fontSize: '0.72rem', 
-                              fontWeight: 800,
-                              whiteSpace: 'nowrap',
-                              animation: 'pulse 2s infinite'
-                            }}
-                          >
-                            🚨 REPOSSESSION
-                          </span>
-                        )}
-
-                        {relayLoading === sys.id ? (
-                          <button className="action-btn" style={{ padding: '6px 12px', opacity: 0.6 }} disabled>
-                            ⏳ Sending...
-                          </button>
-                        ) : sys.relayState === '0' || sys.RelayState === '0' ? (
-                          <button onClick={(e) => { e.stopPropagation(); handleToggleState(sys.id, 'relay-on'); }} className="action-btn unlock" style={{ padding: '6px 12px' }}>
-                            <Unlock size={14} /> Close Relay
-                          </button>
-                        ) : (
-                          <button onClick={(e) => { e.stopPropagation(); handleToggleState(sys.id, 'relay-off'); }} className="action-btn disable" style={{ padding: '6px 12px' }}>
-                            <MinusCircle size={14} /> Lock Relay
-                          </button>
-                        )}
-                        
-                        <button 
-                          onClick={(e) => { 
-                            e.stopPropagation(); 
-                            setExpandedSystemId(expandedSystemId === sys.id ? null : sys.id); 
-                            setStronTokenResult(null); 
-                          }} 
-                          className="action-btn" 
-                          style={{ padding: '6px 12px', background: expandedSystemId === sys.id ? 'var(--primary-accent)' : 'rgba(255,255,255,0.03)', borderColor: expandedSystemId === sys.id ? 'var(--primary-accent)' : 'var(--border-color)', color: expandedSystemId === sys.id ? 'var(--bg-dark)' : 'white' }}
-                        >
-                          ⚙️ Manage Stron
-                        </button>
-
-                      </div>
-                    </td>
-                  </tr>
-
-                  {expandedSystemId === sys.id && (
-                    <tr style={{ background: 'rgba(255, 255, 255, 0.02)' }}>
-                      <td colSpan="6" style={{ padding: '20px', borderTop: '1px solid var(--border-color)', borderBottom: '1px solid var(--border-color)' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '24px' }}>
-                          
-                          {/* Stron Remote Operations */}
-                          <div>
-                            <h4 style={{ color: 'white', marginBottom: '16px', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              ⚡ Hunan Stron AMI Smart Meter Commands
-                            </h4>
-                            
-                            <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
-                              <button 
-                                onClick={() => handleAdminAction(sys.id, 'clear-tamper')}
-                                disabled={adminActionLoading}
-                                className="action-btn" 
-                                style={{ flex: 1, padding: '10px', background: 'rgba(245, 158, 11, 0.12)', color: 'var(--warning)', borderColor: 'rgba(245, 158, 11, 0.4)' }}
-                              >
-                                {adminActionLoading ? '⏳ Processing...' : 'Clear Tamper State'}
-                              </button>
-                              
-                              <button 
-                                onClick={() => {
-                                  if (confirm(`Are you sure you want to completely reset all credit on the physical meter and database for system ${sys.hardwareId}? This will lock the system and reset the balance to 0.`)) {
-                                    handleAdminAction(sys.id, 'clear-credit');
-                                  }
-                                }}
-                                disabled={adminActionLoading}
-                                className="action-btn" 
-                                style={{ flex: 1, padding: '10px', background: 'rgba(239, 68, 68, 0.12)', color: 'var(--danger)', borderColor: 'rgba(239, 68, 68, 0.4)' }}
-                              >
-                                {adminActionLoading ? '⏳ Processing...' : 'Clear Credit (Reset)'}
-                              </button>
-                            </div>
-
-                            {/* Token result display */}
-                            {stronTokenResult && (
-                              <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.4)', borderRadius: '6px', padding: '12px', marginBottom: '16px' }}>
-                                <div style={{ fontSize: '0.85rem', color: 'var(--success)', fontWeight: 'bold', marginBottom: '4px' }}>{stronTokenResult.message}</div>
-                                {stronTokenResult.token && (
-                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '8px' }}>
-                                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>STS 20-Digit Keypad Code:</span>
-                                    <strong style={{ fontFamily: 'monospace', fontSize: '1.2rem', color: 'var(--primary-accent)', letterSpacing: '1px' }}>
-                                      {stronTokenResult.token}
-                                    </strong>
-                                  </div>
+                                {sys.coverState === "1" && (
+                                  <span style={{ background: 'rgba(245, 158, 11, 0.15)', color: 'var(--warning)', padding: '1px 5px', borderRadius: '4px', fontSize: '0.7rem', display: 'flex', alignItems: 'center', gap: '2px' }}>
+                                    <ShieldAlert size={10} /> Tamper
+                                  </span>
                                 )}
                               </div>
+                            </div>
+                          ) : (
+                            <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Telemetry Offline</span>
+                          )}
+                        </td>
+
+                        {/* Energy units Remaining */}
+                        <td>
+                          <div className="progress-container">
+                            <div className="progress-track">
+                              <div className={`progress-fill ${s}`} style={{ width: `${percent}%` }}></div>
+                            </div>
+                            <div className="progress-text" style={{ color: remaining > 0 ? 'var(--success)' : 'var(--danger)' }}>
+                              {remaining.toFixed(2)} kWh remaining
+                            </div>
+                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '1px' }}>
+                              <span>📥 Bought: <strong>{totalBought.toFixed(2)} kWh</strong></span>
+                              <span>📤 Used: <strong>{totalUsed.toFixed(2)} kWh</strong></span>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Row actions */}
+                        <td>
+                          <div className="action-buttons" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                            {/* Open Relay Condition Badge for Loan Customers */}
+                            {sys.autoRelayCutOnUnmetQuota && (
+                              <span
+                                title="Open Relay Condition: Power cuts at month end if monthly quota is not met until topped up."
+                                style={{
+                                  background: 'rgba(239, 68, 68, 0.15)',
+                                  color: '#ef4444',
+                                  border: '1px solid rgba(239, 68, 68, 0.4)',
+                                  padding: '4px 8px',
+                                  borderRadius: '4px',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  whiteSpace: 'nowrap',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px'
+                                }}
+                              >
+                                ⚠️ Open Relay
+                              </span>
                             )}
 
-                            {/* Transmit Custom Token */}
-                            <div style={{ marginTop: '12px' }}>
-                              <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '6px' }}>Transmit Custom STS Token (Remote OTA to Meter)</label>
-                              <div style={{ display: 'flex', gap: '8px' }}>
-                                <input 
-                                  type="text" 
-                                  value={manualToken} 
-                                  onChange={(e) => setManualToken(e.target.value)} 
-                                  placeholder="e.g. 2043 2769 0230 2834 8888" 
-                                  style={{ flex: 1, padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontFamily: 'monospace' }}
-                                />
-                                <button 
-                                  onClick={() => {
-                                    if (manualToken) {
-                                      handleAdminAction(sys.id, 'send-token', { token: manualToken });
-                                      setManualToken('');
-                                    }
-                                  }}
-                                  disabled={adminActionLoading || !manualToken}
-                                  className="action-btn"
-                                  style={{ padding: '8px 16px', background: 'var(--primary-accent)', color: 'var(--bg-dark)', borderColor: 'var(--primary-accent)' }}
-                                >
-                                  Send Token
-                                </button>
-                              </div>
-                            </div>
+                            {/* Asset Repossession Flag */}
+                            {sys.isRepossessionFlagged && (
+                              <span
+                                title="Asset Repossession Flag: Remaining balance + daily penalties has reached or exceeded Total Product Cost. Retrieve equipment."
+                                style={{
+                                  background: '#ef4444',
+                                  color: 'white',
+                                  padding: '4px 8px',
+                                  borderRadius: '4px',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 800,
+                                  whiteSpace: 'nowrap',
+                                  animation: 'pulse 2s infinite'
+                                }}
+                              >
+                                🚨 REPOSSESSION
+                              </span>
+                            )}
+
+                            {relayLoading === sys.id ? (
+                              <button className="action-btn" style={{ padding: '6px 12px', opacity: 0.6 }} disabled>
+                                ⏳ Sending...
+                              </button>
+                            ) : sys.relayState === '0' || sys.RelayState === '0' ? (
+                              <button onClick={(e) => { e.stopPropagation(); handleToggleState(sys.id, 'relay-on'); }} className="action-btn unlock" style={{ padding: '6px 12px' }}>
+                                <Unlock size={14} /> Close Relay
+                              </button>
+                            ) : (
+                              <button onClick={(e) => { e.stopPropagation(); handleToggleState(sys.id, 'relay-off'); }} className="action-btn disable" style={{ padding: '6px 12px' }}>
+                                <MinusCircle size={14} /> Lock Relay
+                              </button>
+                            )}
+
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setExpandedSystemId(expandedSystemId === sys.id ? null : sys.id);
+                                setStronTokenResult(null);
+                              }}
+                              className="action-btn"
+                              style={{ padding: '6px 12px', background: expandedSystemId === sys.id ? 'var(--primary-accent)' : 'rgba(255,255,255,0.03)', borderColor: expandedSystemId === sys.id ? 'var(--primary-accent)' : 'var(--border-color)', color: expandedSystemId === sys.id ? 'var(--bg-dark)' : 'white' }}
+                            >
+                              ⚙️ Manage Stron
+                            </button>
+
                           </div>
+                        </td>
+                      </tr>
 
-                          {/* Meter Diagnostics Column */}
-                          <div style={{ borderLeft: '1px solid var(--border-color)', paddingLeft: '24px' }}>
-                            <h4 style={{ color: 'white', marginBottom: '16px', fontSize: '0.95rem' }}>📋 Live Telemetry Diagnostics</h4>
-                            <div style={{ background: 'var(--bg-dark)', padding: '12px', borderRadius: '6px', fontSize: '0.8rem', fontFamily: 'monospace', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                              <div><span style={{ color: 'white' }}>Meter Status:</span> {sys.meterOnline || sys.MeterOnline ? '🟢 Online (Connected)' : '🔴 Offline (Unreachable)'}</div>
-                              <div><span style={{ color: 'white' }}>Physical Switch (Relay):</span> {sys.relayState === '1' ? 'Closed (Power ON)' : 'Open (Power OFF)'}</div>
-                              <div><span style={{ color: 'white' }}>Cover State (Tamper):</span> {sys.coverState === '1' ? '⚠️ TAMPER ACTIVE (OPEN)' : 'Normal'}</div>
-                              <div><span style={{ color: 'white' }}>Voltage / Current:</span> {sys.voltage?.toFixed(1) || '0.0'} V / {sys.current?.toFixed(2) || '0.00'} A</div>
-                              <div><span style={{ color: 'white' }}>Active Load Draw:</span> {sys.power?.toFixed(0) || '0'} W (Max: {sys.maxLoadWatts || 2000} W)</div>
-                              <div><span style={{ color: 'white' }}>Cumulative Consumption:</span> {totalUsed.toFixed(2)} kWh</div>
-                              <div><span style={{ color: 'white' }}>Customer Phone/Email:</span> {sys.customerPhone || 'N/A'} / {sys.customerEmail || 'N/A'}</div>
-                              <div><span style={{ color: 'white' }}>Agreement Duration:</span> {sys.agreementMonths || 12} Months</div>
-                              <div><span style={{ color: 'white' }}>Last Sync Time:</span> {sys.lastSyncTime ? new Date(sys.lastSyncTime).toLocaleString() : 'Never'}</div>
-                            </div>
+                      {expandedSystemId === sys.id && (
+                        <tr style={{ background: 'rgba(255, 255, 255, 0.02)' }}>
+                          <td colSpan="6" style={{ padding: '20px', borderTop: '1px solid var(--border-color)', borderBottom: '1px solid var(--border-color)' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '24px' }}>
 
-                            <div style={{ marginTop: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '10px 12px' }}>
-                              <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '6px' }}>📅 Agreement Duration (Months) — enter any number</label>
-                              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                <input
-                                  type="number"
-                                  min="1"
-                                  max="120"
-                                  id={`agreement-months-${sys.id}`}
-                                  defaultValue={sys.agreementMonths || 12}
-                                  style={{ flex: 1, padding: '7px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.9rem', textAlign: 'center' }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                      handleUpdateAgreementMonths(sys.id, e.target.value);
-                                    }
-                                  }}
-                                />
-                                <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>months</span>
-                                <button
-                                  onClick={() => {
-                                    const inp = document.getElementById(`agreement-months-${sys.id}`);
-                                    if (inp && inp.value > 0) handleUpdateAgreementMonths(sys.id, inp.value);
-                                  }}
-                                  disabled={updatingMonths[sys.id]}
-                                  className="action-btn"
-                                  style={{ padding: '7px 14px', background: 'var(--primary-accent)', color: 'var(--bg-dark)', borderColor: 'var(--primary-accent)', fontSize: '0.8rem', fontWeight: 600, whiteSpace: 'nowrap' }}
-                                >
-                                  {updatingMonths[sys.id] ? 'Saving...' : 'Save'}
-                                </button>
-                              </div>
-                              {(() => {
-                                const threshold = sys.pricePlan?.loyaltyThresholdKwh || 1000;
-                                const months = sys.agreementMonths || 12;
-                                const monthlyTarget = (threshold / months).toFixed(2);
-                                return (
-                                  <div style={{ fontSize: '0.72rem', color: 'var(--primary-accent)', marginTop: '6px' }}>
-                                    🎯 {threshold.toLocaleString()} kWh ÷ {months} months = <strong>{monthlyTarget} kWh/month</strong>
+                              {/* Stron Remote Operations */}
+                              <div>
+                                <h4 style={{ color: 'white', marginBottom: '16px', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  ⚡ Hunan Stron AMI Smart Meter Commands
+                                </h4>
+
+                                <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
+                                  <button
+                                    onClick={() => handleAdminAction(sys.id, 'clear-tamper')}
+                                    disabled={adminActionLoading}
+                                    className="action-btn"
+                                    style={{ flex: 1, padding: '10px', background: 'rgba(245, 158, 11, 0.12)', color: 'var(--warning)', borderColor: 'rgba(245, 158, 11, 0.4)' }}
+                                  >
+                                    {adminActionLoading ? '⏳ Processing...' : 'Clear Tamper State'}
+                                  </button>
+
+                                  <button
+                                    onClick={() => {
+                                      if (confirm(`Are you sure you want to completely reset all credit on the physical meter and database for system ${sys.hardwareId}? This will lock the system and reset the balance to 0.`)) {
+                                        handleAdminAction(sys.id, 'clear-credit');
+                                      }
+                                    }}
+                                    disabled={adminActionLoading}
+                                    className="action-btn"
+                                    style={{ flex: 1, padding: '10px', background: 'rgba(239, 68, 68, 0.12)', color: 'var(--danger)', borderColor: 'rgba(239, 68, 68, 0.4)' }}
+                                  >
+                                    {adminActionLoading ? '⏳ Processing...' : 'Clear Credit (Reset)'}
+                                  </button>
+                                </div>
+
+                                {/* Token result display */}
+                                {stronTokenResult && (
+                                  <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.4)', borderRadius: '6px', padding: '12px', marginBottom: '16px' }}>
+                                    <div style={{ fontSize: '0.85rem', color: 'var(--success)', fontWeight: 'bold', marginBottom: '4px' }}>{stronTokenResult.message}</div>
+                                    {stronTokenResult.token && (
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '8px' }}>
+                                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>STS 20-Digit Keypad Code:</span>
+                                        <strong style={{ fontFamily: 'monospace', fontSize: '1.2rem', color: 'var(--primary-accent)', letterSpacing: '1px' }}>
+                                          {stronTokenResult.token}
+                                        </strong>
+                                      </div>
+                                    )}
                                   </div>
+                                )}
+
+                                {/* Transmit Custom Token */}
+                                <div style={{ marginTop: '12px' }}>
+                                  <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '6px' }}>Transmit Custom STS Token (Remote OTA to Meter)</label>
+                                  <div style={{ display: 'flex', gap: '8px' }}>
+                                    <input
+                                      type="text"
+                                      value={manualToken}
+                                      onChange={(e) => setManualToken(e.target.value)}
+                                      placeholder="e.g. 2043 2769 0230 2834 8888"
+                                      style={{ flex: 1, padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontFamily: 'monospace' }}
+                                    />
+                                    <button
+                                      onClick={() => {
+                                        if (manualToken) {
+                                          handleAdminAction(sys.id, 'send-token', { token: manualToken });
+                                          setManualToken('');
+                                        }
+                                      }}
+                                      disabled={adminActionLoading || !manualToken}
+                                      className="action-btn"
+                                      style={{ padding: '8px 16px', background: 'var(--primary-accent)', color: 'var(--bg-dark)', borderColor: 'var(--primary-accent)' }}
+                                    >
+                                      Send Token
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Meter Diagnostics Column */}
+                              <div style={{ borderLeft: '1px solid var(--border-color)', paddingLeft: '24px' }}>
+                                <h4 style={{ color: 'white', marginBottom: '16px', fontSize: '0.95rem' }}>📋 Live Telemetry Diagnostics</h4>
+                                <div style={{ background: 'var(--bg-dark)', padding: '12px', borderRadius: '6px', fontSize: '0.8rem', fontFamily: 'monospace', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                  <div><span style={{ color: 'white' }}>Meter Status:</span> {sys.meterOnline || sys.MeterOnline ? '🟢 Online (Connected)' : '🔴 Offline (Unreachable)'}</div>
+                                  <div><span style={{ color: 'white' }}>Physical Switch (Relay):</span> {sys.relayState === '1' ? 'Closed (Power ON)' : 'Open (Power OFF)'}</div>
+                                  <div><span style={{ color: 'white' }}>Cover State (Tamper):</span> {sys.coverState === '1' ? '⚠️ TAMPER ACTIVE (OPEN)' : 'Normal'}</div>
+                                  <div><span style={{ color: 'white' }}>Voltage / Current:</span> {sys.voltage?.toFixed(1) || '0.0'} V / {sys.current?.toFixed(2) || '0.00'} A</div>
+                                  <div><span style={{ color: 'white' }}>Active Load Draw:</span> {sys.power?.toFixed(0) || '0'} W (Max: {sys.maxLoadWatts || 2000} W)</div>
+                                  <div><span style={{ color: 'white' }}>Cumulative Consumption:</span> {totalUsed.toFixed(2)} kWh</div>
+                                  <div><span style={{ color: 'white' }}>Customer Phone/Email:</span> {sys.customerPhone || 'N/A'} / {sys.customerEmail || 'N/A'}</div>
+                                  <div><span style={{ color: 'white' }}>Agreement Duration:</span> {sys.agreementMonths || 12} Months</div>
+                                  <div><span style={{ color: 'white' }}>Last Sync Time:</span> {sys.lastSyncTime ? new Date(sys.lastSyncTime).toLocaleString() : 'Never'}</div>
+                                </div>
+
+                                <div style={{ marginTop: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '10px 12px' }}>
+                                  <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '6px' }}>📅 Agreement Duration (Months) — enter any number</label>
+                                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                    <input
+                                      type="number"
+                                      min="1"
+                                      max="120"
+                                      id={`agreement-months-${sys.id}`}
+                                      defaultValue={sys.agreementMonths || 12}
+                                      style={{ flex: 1, padding: '7px 10px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.9rem', textAlign: 'center' }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                          handleUpdateAgreementMonths(sys.id, e.target.value);
+                                        }
+                                      }}
+                                    />
+                                    <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>months</span>
+                                    <button
+                                      onClick={() => {
+                                        const inp = document.getElementById(`agreement-months-${sys.id}`);
+                                        if (inp && inp.value > 0) handleUpdateAgreementMonths(sys.id, inp.value);
+                                      }}
+                                      disabled={updatingMonths[sys.id]}
+                                      className="action-btn"
+                                      style={{ padding: '7px 14px', background: 'var(--primary-accent)', color: 'var(--bg-dark)', borderColor: 'var(--primary-accent)', fontSize: '0.8rem', fontWeight: 600, whiteSpace: 'nowrap' }}
+                                    >
+                                      {updatingMonths[sys.id] ? 'Saving...' : 'Save'}
+                                    </button>
+                                  </div>
+                                  {(() => {
+                                    const threshold = sys.pricePlan?.loyaltyThresholdKwh || 1000;
+                                    const months = sys.agreementMonths || 12;
+                                    const monthlyTarget = (threshold / months).toFixed(2);
+                                    return (
+                                      <div style={{ fontSize: '0.72rem', color: 'var(--primary-accent)', marginTop: '6px' }}>
+                                        🎯 {threshold.toLocaleString()} kWh ÷ {months} months = <strong>{monthlyTarget} kWh/month</strong>
+                                      </div>
+                                    );
+                                  })()}
+                                  {monthSuccess[sys.id] && (
+                                    <div style={{ fontSize: '0.75rem', color: 'var(--success)', marginTop: '4px' }}>{monthSuccess[sys.id]}</div>
+                                  )}
+                                </div>
+
+                                {/* ── PRODUCT VALUE & RELAY SETTINGS (applies to ALL customers — loan and direct buyers) ── */}
+                                <div style={{ marginTop: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '10px 12px' }}>
+                                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '8px', fontWeight: 600 }}>📦 Product & Payment Recovery Settings</div>
+                                  <div style={{ marginBottom: '8px' }}>
+                                    <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>
+                                      Total Product Value (₦) — <span style={{ color: 'var(--primary-accent)' }}>used for product payment tracking &amp; repossession threshold</span>
+                                    </label>
+                                    <input
+                                      type="number"
+                                      id={`loan-product-cost-${sys.id}`}
+                                      defaultValue={sys.totalProductCost || ''}
+                                      placeholder="e.g. 2500000"
+                                      style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem' }}
+                                    />
+                                  </div>
+    
+                              <div style={{ background: 'rgba(0,0,0,0.2)', padding: '8px', borderRadius: '4px' }}>
+                                    <label style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.74rem', color: '#fca5a5', cursor: 'pointer' }}>
+                                      <input
+                                        type="checkbox"
+                                        id={`loan-autocut-${sys.id}`}
+                                        defaultChecked={!!sys.autoRelayCutOnUnmetQuota}
+                                        style={{ marginTop: '2px' }}
+                                      />
+                                      <span><strong>Auto Relay Cutoff:</strong> If customer doesn't meet monthly quota, switch relay OFF at month end until quota is topped up.</span>
+                                    </label>
+                                  </div>
+                                </div>
+
+                                {/* ── IDIASCO LOAN FINANCING CONFIGURATION (OPTIONAL — external dealer products only) ── */}
+                                <div style={{ marginTop: '12px', background: 'rgba(59, 130, 246, 0.04)', border: '1px solid rgba(59, 130, 246, 0.25)', borderRadius: '6px', padding: '12px' }}>
+                              {(() => {
+                                const isLoanOn = loanSchemeEnabled[sys.id] ?? !!sys.isLoanFinanced;
+                                return (
+                                  <>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                                      <div style={{ fontSize: '0.8rem', color: '#60a5fa', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                        💰 External Solar Loan Financing
+                                      </div>
+                                      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: 'white', cursor: 'pointer' }}>
+                                        <input
+                                          type="checkbox"
+                                          id={`loan-enabled-${sys.id}`}
+                                          checked={isLoanOn}
+                                          onChange={(e) => setLoanSchemeEnabled(prev => ({ ...prev, [sys.id]: e.target.checked }))}
+                                        />
+                                        <span>Enable Loan Scheme</span>
+                                      </label>
+                                    </div>
+
+                                    {!isLoanOn && (
+                                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '8px', fontStyle: 'italic' }}>
+                                        Loan scheme disabled — interest &amp; daily penalty charges are inactive.
+                                      </div>
+                                    )}
+
+                                    <div style={{ opacity: isLoanOn ? 1 : 0.45, transition: 'opacity 0.2s' }}>
+                                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
+                                        <div>
+                                          <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>Idiasco Loan Capital (₦)</label>
+                                          <input
+                                            type="number"
+                                            id={`loan-capital-${sys.id}`}
+                                            defaultValue={sys.loanedCapital || ''}
+                                            disabled={!isLoanOn}
+                                            placeholder="e.g. 1000000"
+                                            style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem', cursor: isLoanOn ? 'text' : 'not-allowed' }}
+                                          />
+                                        </div>
+                                        <div>
+                                          <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>Monthly Interest (%)</label>
+                                          <input
+                                            type="number"
+                                            step="0.5"
+                                            id={`loan-interest-${sys.id}`}
+                                            defaultValue={sys.monthlyLoanInterestPercent || 10.0}
+                                            disabled={!isLoanOn}
+                                            style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem', cursor: isLoanOn ? 'text' : 'not-allowed' }}
+                                          />
+                                        </div>
+                                      </div>
+
+                                      <div style={{ marginBottom: '10px' }}>
+                                        <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>
+                                          Daily Penalty Rate (%) — <span style={{ color: '#fca5a5' }}>charged daily after agreement ends (default: 1%)</span>
+                                        </label>
+                                        <input
+                                          type="number"
+                                          step="0.1"
+                                          min="0.1"
+                                          max="100"
+                                          id={`loan-daily-penalty-${sys.id}`}
+                                          defaultValue={sys.dailyPenaltyPercent ?? 1.0}
+                                          disabled={!isLoanOn}
+                                          style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem', cursor: isLoanOn ? 'text' : 'not-allowed' }}
+                                        />
+                                      </div>
+                                    </div>
+                                  </>
                                 );
                               })()}
-                              {monthSuccess[sys.id] && (
-                                <div style={{ fontSize: '0.75rem', color: 'var(--success)', marginTop: '4px' }}>{monthSuccess[sys.id]}</div>
-                              )}
+
+
+                                  {/* Repossession / default warning banner if flagged */}
+                                  {sys.isRepossessionFlagged && (
+                                    <div style={{ background: 'rgba(239,68,68,0.2)', border: '1px solid #ef4444', borderRadius: '4px', padding: '8px', color: '#fca5a5', fontSize: '0.75rem', fontWeight: 600, marginBottom: '10px' }}>
+                                      🚨 REPOSSESSION NOTICE: Unpaid balance + {sys.dailyPenaltyPercent ?? 1}% daily penalties has reached or exceeded product value. Total ownership retained by Idiasco. Equipment should be retrieved.
+                                    </div>
+                                  )}
+
+                                  {loanConfigSuccess[sys.id] && (
+                                    <div style={{ color: 'var(--success)', fontSize: '0.75rem', marginBottom: '8px' }}>
+                                      {loanConfigSuccess[sys.id]}
+                                    </div>
+                                  )}
+                                  {loanConfigError[sys.id] && (
+                                    <div style={{ color: 'var(--danger)', fontSize: '0.75rem', marginBottom: '8px' }}>
+                                      {loanConfigError[sys.id]}
+                                    </div>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const isEnabled = document.getElementById(`loan-enabled-${sys.id}`)?.checked ?? false;
+                                      const prodCost = document.getElementById(`loan-product-cost-${sys.id}`)?.value;
+                                      const capital = document.getElementById(`loan-capital-${sys.id}`)?.value;
+                                      const interest = document.getElementById(`loan-interest-${sys.id}`)?.value;
+                                      const autoCut = document.getElementById(`loan-autocut-${sys.id}`)?.checked ?? false;
+                                      const dailyPenalty = document.getElementById(`loan-daily-penalty-${sys.id}`)?.value;
+
+                                      handleUpdateLoanConfig(sys.id, {
+                                        isLoanFinanced: isEnabled,
+                                        totalProductCost: prodCost ? parseFloat(prodCost) : null,
+                                        loanedCapital: capital ? parseFloat(capital) : null,
+                                        monthlyLoanInterestPercent: interest ? parseFloat(interest) : 10.0,
+                                        dailyPenaltyPercent: dailyPenalty ? parseFloat(dailyPenalty) : 1.0,
+                                        autoRelayCutOnUnmetQuota: autoCut
+                                      });
+                                    }}
+                                    disabled={updatingLoanConfig[sys.id]}
+                                    className="action-btn"
+                                    style={{ width: '100%', padding: '7px 14px', background: '#3b82f6', borderColor: '#3b82f6', color: 'white', fontSize: '0.8rem', fontWeight: 600 }}
+                                  >
+                                    {updatingLoanConfig[sys.id] ? 'Saving...' : '💾 Save Product & Loan Settings'}
+                                  </button>
+                                </div>
+
+                                {/* ── DANGER ZONE: Delete (inside panel, not exposed on table row) ── */}
+                                <div style={{ marginTop: '12px', background: 'rgba(239,68,68,0.04)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '6px', padding: '10px 12px' }}>
+                                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '8px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>⚠️ Danger Zone</div>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSystemToDelete(sys);
+                                      setDeleteError(null);
+                                    }}
+                                    className="action-btn"
+                                    style={{ padding: '7px 14px', background: 'rgba(239,68,68,0.1)', borderColor: 'rgba(239,68,68,0.35)', color: '#ef4444', fontSize: '0.8rem', width: '100%' }}
+                                  >
+                                    🗑️ Move to Recycle Bin
+                                  </button>
+                                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '5px' }}>
+                                    The customer will be held in Recycle Bin for 30 days before permanent deletion. You can restore them any time.
+                                  </div>
+                                </div>
+                              </div>
+
                             </div>
-
-                            {/* ── IDIASCO LOAN FINANCING CONFIGURATION (OPTIONAL FOR EXTERNAL PRODUCTS) ── */}
-                            <div style={{ marginTop: '12px', background: 'rgba(59, 130, 246, 0.04)', border: '1px solid rgba(59, 130, 246, 0.25)', borderRadius: '6px', padding: '12px' }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                                <div style={{ fontSize: '0.8rem', color: '#60a5fa', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                                  💰 External Solar Loan Financing
-                                </div>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: 'white', cursor: 'pointer' }}>
-                                  <input 
-                                    type="checkbox" 
-                                    id={`loan-enabled-${sys.id}`}
-                                    defaultChecked={!!sys.isLoanFinanced}
-                                  />
-                                  <span>Enable Loan Scheme</span>
-                                </label>
-                              </div>
-
-                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
-                                <div>
-                                  <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>Total Product Value (₦)</label>
-                                  <input
-                                    type="number"
-                                    id={`loan-product-cost-${sys.id}`}
-                                    defaultValue={sys.totalProductCost || ''}
-                                    placeholder="e.g. 2500000"
-                                    style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem' }}
-                                  />
-                                </div>
-                                <div>
-                                  <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>Idiasco Loan Capital (₦)</label>
-                                  <input
-                                    type="number"
-                                    id={`loan-capital-${sys.id}`}
-                                    defaultValue={sys.loanedCapital || ''}
-                                    placeholder="e.g. 1000000"
-                                    style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem' }}
-                                  />
-                                </div>
-                              </div>
-
-                              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '10px' }}>
-                                <div>
-                                  <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>Monthly Interest (%)</label>
-                                  <input
-                                    type="number"
-                                    step="0.5"
-                                    id={`loan-interest-${sys.id}`}
-                                    defaultValue={sys.monthlyLoanInterestPercent || 10.0}
-                                    style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem' }}
-                                  />
-                                </div>
-                                <div>
-                                  <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>Agreement Months</label>
-                                  <input
-                                    type="number"
-                                    id={`loan-months-${sys.id}`}
-                                    defaultValue={sys.agreementMonths || 6}
-                                    style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem' }}
-                                  />
-                                </div>
-                              </div>
-
-                              <div style={{ marginBottom: '10px', background: 'rgba(0,0,0,0.2)', padding: '8px', borderRadius: '4px' }}>
-                                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.74rem', color: '#fca5a5', cursor: 'pointer' }}>
-                                  <input 
-                                    type="checkbox" 
-                                    id={`loan-autocut-${sys.id}`}
-                                    defaultChecked={!!sys.autoRelayCutOnUnmetQuota}
-                                    style={{ marginTop: '2px' }}
-                                  />
-                                  <span><strong>Auto Relay Cutoff:</strong> If customer doesn't meet monthly quota, switch relay OFF at month end until quota is topped up.</span>
-                                </label>
-                              </div>
-
-                              {/* Repossession / default warning banner if flagged */}
-                              {sys.isRepossessionFlagged && (
-                                <div style={{ background: 'rgba(239,68,68,0.2)', border: '1px solid #ef4444', borderRadius: '4px', padding: '8px', color: '#fca5a5', fontSize: '0.75rem', fontWeight: 600, marginBottom: '10px' }}>
-                                  🚨 REPOSSESSION NOTICE: Unpaid balance + 1% daily penalties has reached or exceeded product value. Total ownership retained by Idiasco. Equipment should be retrieved.
-                                </div>
-                              )}
-
-                              {loanConfigSuccess[sys.id] && (
-                                <div style={{ color: 'var(--success)', fontSize: '0.75rem', marginBottom: '8px' }}>
-                                  {loanConfigSuccess[sys.id]}
-                                </div>
-                              )}
-                              {loanConfigError[sys.id] && (
-                                <div style={{ color: 'var(--danger)', fontSize: '0.75rem', marginBottom: '8px' }}>
-                                  {loanConfigError[sys.id]}
-                                </div>
-                              )}
-
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const isEnabled = document.getElementById(`loan-enabled-${sys.id}`)?.checked ?? false;
-                                  const prodCost = document.getElementById(`loan-product-cost-${sys.id}`)?.value;
-                                  const capital = document.getElementById(`loan-capital-${sys.id}`)?.value;
-                                  const interest = document.getElementById(`loan-interest-${sys.id}`)?.value;
-                                  const months = document.getElementById(`loan-months-${sys.id}`)?.value;
-                                  const autoCut = document.getElementById(`loan-autocut-${sys.id}`)?.checked ?? false;
-
-                                  handleUpdateLoanConfig(sys.id, {
-                                    isLoanFinanced: isEnabled,
-                                    totalProductCost: prodCost ? parseFloat(prodCost) : null,
-                                    loanedCapital: capital ? parseFloat(capital) : null,
-                                    monthlyLoanInterestPercent: interest ? parseFloat(interest) : 10.0,
-                                    agreementMonths: months ? parseInt(months, 10) : 6,
-                                    autoRelayCutOnUnmetQuota: autoCut
-                                  });
-                                }}
-                                disabled={updatingLoanConfig[sys.id]}
-                                className="action-btn"
-                                style={{ width: '100%', padding: '7px 14px', background: '#3b82f6', borderColor: '#3b82f6', color: 'white', fontSize: '0.8rem', fontWeight: 600 }}
-                              >
-                                {updatingLoanConfig[sys.id] ? 'Saving...' : '💾 Save Loan Financing Settings'}
-                              </button>
-                            </div>
-
-                            {/* ── DANGER ZONE: Delete (inside panel, not exposed on table row) ── */}
-                            <div style={{ marginTop: '12px', background: 'rgba(239,68,68,0.04)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '6px', padding: '10px 12px' }}>
-                              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '8px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>⚠️ Danger Zone</div>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSystemToDelete(sys);
-                                  setDeleteError(null);
-                                }}
-                                className="action-btn"
-                                style={{ padding: '7px 14px', background: 'rgba(239,68,68,0.1)', borderColor: 'rgba(239,68,68,0.35)', color: '#ef4444', fontSize: '0.8rem', width: '100%' }}
-                              >
-                                🗑️ Move to Recycle Bin
-                              </button>
-                              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '5px' }}>
-                                The customer will be held in Recycle Bin for 30 days before permanent deletion. You can restore them any time.
-                              </div>
-                            </div>
-                          </div>
-
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </React.Fragment>
-              );
-            })}
-            {filteredSystems.length === 0 && !loading && (
-              <tr><td colSpan="6" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '40px' }}>No systems match filter.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* RECENT PAYMENTS SCROLL */}
-      <div className="recent-payments-container">
-        <h2 className="section-title">Recent Payments & STS Tokens Generated</h2>
-        <div className="payments-scroll">
-          {(summary.recentPayments || summary.RecentPayments)?.map((payment, i) => (
-            <div className="payment-card" key={payment.id || i} style={{ minWidth: '280px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="p-id">{payment.hardwareId}</span>
-                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{formatTime(payment.transactionDate)}</span>
-              </div>
-              <div className="p-amount">{formatNaira(payment.amountPaid)}</div>
-              <div className="p-details" style={{ marginTop: '8px' }}>
-                <span className="p-units">+{payment.unitsAdded?.toFixed(2)} kWh</span>
-                {payment.stsToken && (
-                  <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px dashed var(--border-color)', borderRadius: '6px', padding: '10px', marginTop: '10px' }}>
-                    <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: '4px' }}>STS Keypad Code:</div>
-                    <div style={{ fontFamily: 'monospace', fontWeight: 'bold', color: 'var(--primary-accent)', fontSize: '0.95rem', letterSpacing: '1px', textAlign: 'center' }}>{payment.stsToken}</div>
-                  </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+                {filteredSystems.length === 0 && !loading && (
+                  <tr><td colSpan="6" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '40px' }}>No systems match filter.</td></tr>
                 )}
-              </div>
+              </tbody>
+            </table>
+          </div>
+
+          {/* RECENT PAYMENTS SCROLL */}
+          <div className="recent-payments-container">
+            <h2 className="section-title">Recent Payments & STS Tokens Generated</h2>
+            <div className="payments-scroll">
+              {(summary.recentPayments || summary.RecentPayments)?.map((payment, i) => (
+                <div className="payment-card" key={payment.id || i} style={{ minWidth: '280px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="p-id">{payment.hardwareId}</span>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{formatTime(payment.transactionDate)}</span>
+                  </div>
+                  <div className="p-amount">{formatNaira(payment.amountPaid)}</div>
+                  <div className="p-details" style={{ marginTop: '8px' }}>
+                    <span className="p-units">+{payment.unitsAdded?.toFixed(2)} kWh</span>
+                    {payment.stsToken && (
+                      <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px dashed var(--border-color)', borderRadius: '6px', padding: '10px', marginTop: '10px' }}>
+                        <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: '4px' }}>STS Keypad Code:</div>
+                        <div style={{ fontFamily: 'monospace', fontWeight: 'bold', color: 'var(--primary-accent)', fontSize: '0.95rem', letterSpacing: '1px', textAlign: 'center' }}>{payment.stsToken}</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+              {(!(summary.recentPayments || summary.RecentPayments) || (summary.recentPayments || summary.RecentPayments).length === 0) && !loading && (
+                <div style={{ color: 'var(--text-muted)', padding: '20px' }}>No recent payments today.</div>
+              )}
             </div>
-          ))}
-          {(!(summary.recentPayments || summary.RecentPayments) || (summary.recentPayments || summary.RecentPayments).length === 0) && !loading && (
-            <div style={{ color: 'var(--text-muted)', padding: '20px' }}>No recent payments today.</div>
-          )}
           </div>
         </div>
-      </div>
 
       )}
 
@@ -1455,7 +1486,7 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
 
                   return (
                     <React.Fragment key={sys.id}>
-                      <tr 
+                      <tr
                         onClick={() => {
                           if (isExpanded) {
                             setExpandedCustomerId(null);
@@ -1575,13 +1606,13 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                         {/* Actions */}
                         <td>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                            <button 
-                              className="action-btn" 
-                              style={{ 
-                                padding: '6px 12px', 
-                                background: isExpanded ? 'var(--primary-accent)' : 'rgba(255,255,255,0.03)', 
-                                borderColor: isExpanded ? 'var(--primary-accent)' : 'var(--border-color)', 
-                                color: isExpanded ? 'var(--bg-dark)' : 'white' 
+                            <button
+                              className="action-btn"
+                              style={{
+                                padding: '6px 12px',
+                                background: isExpanded ? 'var(--primary-accent)' : 'rgba(255,255,255,0.03)',
+                                borderColor: isExpanded ? 'var(--primary-accent)' : 'var(--border-color)',
+                                color: isExpanded ? 'var(--bg-dark)' : 'white'
                               }}
                             >
                               {isExpanded ? 'Hide History' : 'View Profile & History'}
@@ -1647,7 +1678,7 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                         <tr style={{ background: 'rgba(0, 0, 0, 0.2)' }}>
                           <td colSpan="6" style={{ padding: '24px', borderTop: '1px solid var(--border-color)', borderBottom: '1px solid var(--border-color)' }}>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.5fr', gap: '32px' }}>
-                              
+
                               {/* Complete Profile Cards */}
                               <div>
                                 <h3 style={{ color: 'white', marginBottom: '16px', fontSize: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -1767,37 +1798,43 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                   <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                     💳 Transaction & STS Token History
                                   </span>
-                                  {sys.isLoanFinanced && sys.loanedCapital > 0 && (
+                                  {((sys.isLoanFinanced && sys.loanedCapital > 0) || sys.totalProductCost > 0) && (
                                     <div style={{ display: 'flex', gap: '8px', fontSize: '0.75rem', fontWeight: 'normal' }}>
                                       {sys.totalProductCost > 0 && (
                                         <span style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>
                                           Total Value: {formatNaira(sys.totalProductCost)}
                                         </span>
                                       )}
-                                      <span style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.3)', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>
-                                        Loan Capital: {formatNaira(sys.loanedCapital)}
-                                      </span>
+                                      {sys.isLoanFinanced && sys.loanedCapital > 0 && (
+                                        <span style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.3)', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>
+                                          Loan Capital: {formatNaira(sys.loanedCapital)}
+                                        </span>
+                                      )}
                                     </div>
                                   )}
                                 </h3>
 
-                                {/* Loan Progress Bar & Deficit Indicator */}
-                                {sys.isLoanFinanced && sys.loanedCapital > 0 && (() => {
+                                {/* Loan / Product Payment Progress Bar & Deficit Indicator */}
+                                {((sys.isLoanFinanced && sys.loanedCapital > 0) || sys.totalProductCost > 0) && (() => {
                                   const months = sys.agreementMonths || 6;
                                   const interestRate = sys.monthlyLoanInterestPercent || 10;
-                                  const totalRequired = sys.loanedCapital * (1 + (interestRate / 100 * months));
+                                  const isLoan = sys.isLoanFinanced && sys.loanedCapital > 0;
+                                  const totalRequired = isLoan
+                                    ? sys.loanedCapital * (1 + (interestRate / 100 * months))
+                                    : sys.totalProductCost;
                                   const totalPaid = txs.reduce((acc, t) => acc + (t.status === 'Completed' ? (t.amountPaid || 0) : 0), 0);
                                   const remaining = Math.max(0, totalRequired - totalPaid);
-                                  const percentPaid = Math.min(100, (totalPaid / totalRequired) * 100);
+                                  const percentPaid = totalRequired > 0 ? Math.min(100, (totalPaid / totalRequired) * 100) : 0;
                                   const monthlyTarget = totalRequired / months;
                                   const penalties = sys.accumulatedDailyPenalty || 0;
                                   const totalOwed = remaining + penalties;
+                                  const penaltyRateLabel = sys.dailyPenaltyPercent ?? 1;
 
                                   return (
                                     <div style={{ background: 'rgba(255, 255, 255, 0.02)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '10px 12px', marginBottom: '12px' }}>
                                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', marginBottom: '6px' }}>
                                         <span style={{ color: 'var(--text-muted)' }}>
-                                          Loan Progress: <strong style={{ color: 'white' }}>{formatNaira(totalPaid)}</strong> / {formatNaira(totalRequired)} ({percentPaid.toFixed(1)}%)
+                                          {isLoan ? 'Loan Progress:' : 'Product Payment Progress:'} <strong style={{ color: 'white' }}>{formatNaira(totalPaid)}</strong> / {formatNaira(totalRequired)} ({percentPaid.toFixed(1)}%)
                                         </span>
                                         <span style={{ color: remaining > 0 ? '#f59e0b' : 'var(--success)', fontWeight: 600 }}>
                                           Remaining: {formatNaira(remaining)}
@@ -1810,7 +1847,7 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                         <span>🎯 Monthly Target: <strong style={{ color: '#60a5fa' }}>{formatNaira(monthlyTarget)}/mo</strong> ({months} mos)</span>
                                         {penalties > 0 && (
                                           <span style={{ color: '#ef4444', fontWeight: 600 }}>
-                                            ⚠️ 1% Daily Penalties: +{formatNaira(penalties)} (Total Owed: {formatNaira(totalOwed)})
+                                            ⚠️ {penaltyRateLabel}% Daily Penalties: +{formatNaira(penalties)} (Total Owed: {formatNaira(totalOwed)})
                                           </span>
                                         )}
                                       </div>
@@ -1978,20 +2015,20 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
               </div>
             )}
             <div style={{ display: 'flex', gap: '12px' }}>
-              <button 
-                type="button" 
-                onClick={() => setSystemToDelete(null)} 
-                className="action-btn" 
-                style={{ flex: 1, padding: '10px' }} 
+              <button
+                type="button"
+                onClick={() => setSystemToDelete(null)}
+                className="action-btn"
+                style={{ flex: 1, padding: '10px' }}
                 disabled={deleteLoading}
               >
                 Cancel
               </button>
-              <button 
-                type="button" 
-                onClick={handleDeleteConfirm} 
-                className="action-btn" 
-                style={{ flex: 1, padding: '10px', background: '#ef4444', borderColor: '#ef4444', color: 'white', fontWeight: 600 }} 
+              <button
+                type="button"
+                onClick={handleDeleteConfirm}
+                className="action-btn"
+                style={{ flex: 1, padding: '10px', background: '#ef4444', borderColor: '#ef4444', color: 'white', fontWeight: 600 }}
                 disabled={deleteLoading}
               >
                 {deleteLoading ? 'Moving...' : '🗑️ Move to Recycle Bin'}
@@ -2007,9 +2044,9 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
           <div className="app-modal-dialog">
             <div className="app-modal-header">
               <h2 style={{ fontSize: '1.25rem', color: 'white', margin: 0, fontWeight: 700 }}>Register New Prepaid Generator</h2>
-              <button 
-                type="button" 
-                onClick={() => setIsRegisterOpen(false)} 
+              <button
+                type="button"
+                onClick={() => setIsRegisterOpen(false)}
                 className="app-modal-close-btn"
                 aria-label="Close"
               >
@@ -2022,7 +2059,7 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                 {regError}
               </div>
             )}
-            
+
             {regSuccess && (
               <div style={{ background: 'var(--success-bg)', color: 'var(--success)', border: '1px solid rgba(16, 185, 129, 0.3)', padding: '12px', borderRadius: '8px', marginBottom: '16px', fontSize: '0.9rem', textAlign: 'center' }}>
                 Generator registered! Creating Squad Virtual Account...
