@@ -129,6 +129,7 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
   const [updatingLoanConfig, setUpdatingLoanConfig] = useState({});
   const [loanConfigSuccess, setLoanConfigSuccess] = useState({});
   const [loanConfigError, setLoanConfigError] = useState({});
+  const [loanSchemeEnabled, setLoanSchemeEnabled] = useState({});
 
   const handleUpdateLoanConfig = async (sysId, configData) => {
     setUpdatingLoanConfig(prev => ({ ...prev, [sysId]: true }));
@@ -1147,7 +1148,7 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '8px', fontWeight: 600 }}>📦 Product & Payment Recovery Settings</div>
                                   <div style={{ marginBottom: '8px' }}>
                                     <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>
-                                      Total Product Value (₦) — <span style={{ color: 'var(--primary-accent)' }}>used for daily penalty &amp; repossession threshold</span>
+                                      Total Product Value (₦) — <span style={{ color: 'var(--primary-accent)' }}>used for product payment tracking &amp; repossession threshold</span>
                                     </label>
                                     <input
                                       type="number"
@@ -1158,34 +1159,6 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                     />
                                   </div>
     
-                              <div style={{ marginBottom: '8px' }}>
-                                <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>
-                                  Daily Penalty Rate (%) — <span style={{ color: '#fca5a5' }}>charged daily after agreement ends (default: 1%)</span>
-                                </label>
-                                <input
-                                  type="number"
-                                  step="0.1"
-                                  min="0.1"
-                                  max="100"
-                                  id={`loan-daily-penalty-${sys.id}`}
-                                  defaultValue={sys.dailyPenaltyPercent ?? 1.0}
-                                  style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem' }}
-                                />
-                              </div>
-                              <div style={{ marginBottom: '8px' }}>
-                                <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>
-                                  Daily Penalty Rate (%) — <span style={{ color: '#fca5a5' }}>charged daily after agreement ends (default: 1%)</span>
-                                </label>
-                                <input
-                                  type="number"
-                                  step="0.1"
-                                  min="0.1"
-                                  max="100"
-                                  id={`loan-daily-penalty-${sys.id}`}
-                                  defaultValue={sys.dailyPenaltyPercent ?? 1.0}
-                                  style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem' }}
-                                />
-                              </div>
                               <div style={{ background: 'rgba(0,0,0,0.2)', padding: '8px', borderRadius: '4px' }}>
                                     <label style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.74rem', color: '#fca5a5', cursor: 'pointer' }}>
                                       <input
@@ -1201,47 +1174,82 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
 
                                 {/* ── IDIASCO LOAN FINANCING CONFIGURATION (OPTIONAL — external dealer products only) ── */}
                                 <div style={{ marginTop: '12px', background: 'rgba(59, 130, 246, 0.04)', border: '1px solid rgba(59, 130, 246, 0.25)', borderRadius: '6px', padding: '12px' }}>
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                                    <div style={{ fontSize: '0.8rem', color: '#60a5fa', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                                      💰 External Solar Loan Financing
+                              {(() => {
+                                const isLoanOn = loanSchemeEnabled[sys.id] ?? !!sys.isLoanFinanced;
+                                return (
+                                  <>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                                      <div style={{ fontSize: '0.8rem', color: '#60a5fa', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                        💰 External Solar Loan Financing
+                                      </div>
+                                      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: 'white', cursor: 'pointer' }}>
+                                        <input
+                                          type="checkbox"
+                                          id={`loan-enabled-${sys.id}`}
+                                          checked={isLoanOn}
+                                          onChange={(e) => setLoanSchemeEnabled(prev => ({ ...prev, [sys.id]: e.target.checked }))}
+                                        />
+                                        <span>Enable Loan Scheme</span>
+                                      </label>
                                     </div>
-                                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: 'white', cursor: 'pointer' }}>
-                                      <input
-                                        type="checkbox"
-                                        id={`loan-enabled-${sys.id}`}
-                                        defaultChecked={!!sys.isLoanFinanced}
-                                      />
-                                      <span>Enable Loan Scheme</span>
-                                    </label>
-                                  </div>
 
-                                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '10px' }}>
-                                    <div>
-                                      <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>Idiasco Loan Capital (₦)</label>
-                                      <input
-                                        type="number"
-                                        id={`loan-capital-${sys.id}`}
-                                        defaultValue={sys.loanedCapital || ''}
-                                        placeholder="e.g. 1000000"
-                                        style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem' }}
-                                      />
+                                    {!isLoanOn && (
+                                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '8px', fontStyle: 'italic' }}>
+                                        Loan scheme disabled — interest &amp; daily penalty charges are inactive.
+                                      </div>
+                                    )}
+
+                                    <div style={{ opacity: isLoanOn ? 1 : 0.45, transition: 'opacity 0.2s' }}>
+                                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
+                                        <div>
+                                          <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>Idiasco Loan Capital (₦)</label>
+                                          <input
+                                            type="number"
+                                            id={`loan-capital-${sys.id}`}
+                                            defaultValue={sys.loanedCapital || ''}
+                                            disabled={!isLoanOn}
+                                            placeholder="e.g. 1000000"
+                                            style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem', cursor: isLoanOn ? 'text' : 'not-allowed' }}
+                                          />
+                                        </div>
+                                        <div>
+                                          <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>Monthly Interest (%)</label>
+                                          <input
+                                            type="number"
+                                            step="0.5"
+                                            id={`loan-interest-${sys.id}`}
+                                            defaultValue={sys.monthlyLoanInterestPercent || 10.0}
+                                            disabled={!isLoanOn}
+                                            style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem', cursor: isLoanOn ? 'text' : 'not-allowed' }}
+                                          />
+                                        </div>
+                                      </div>
+
+                                      <div style={{ marginBottom: '10px' }}>
+                                        <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>
+                                          Daily Penalty Rate (%) — <span style={{ color: '#fca5a5' }}>charged daily after agreement ends (default: 1%)</span>
+                                        </label>
+                                        <input
+                                          type="number"
+                                          step="0.1"
+                                          min="0.1"
+                                          max="100"
+                                          id={`loan-daily-penalty-${sys.id}`}
+                                          defaultValue={sys.dailyPenaltyPercent ?? 1.0}
+                                          disabled={!isLoanOn}
+                                          style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem', cursor: isLoanOn ? 'text' : 'not-allowed' }}
+                                        />
+                                      </div>
                                     </div>
-                                    <div>
-                                      <label style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '3px' }}>Monthly Interest (%)</label>
-                                      <input
-                                        type="number"
-                                        step="0.5"
-                                        id={`loan-interest-${sys.id}`}
-                                        defaultValue={sys.monthlyLoanInterestPercent || 10.0}
-                                        style={{ width: '100%', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-dark)', color: 'white', fontSize: '0.82rem' }}
-                                      />
-                                    </div>
-                                  </div>
+                                  </>
+                                );
+                              })()}
+
 
                                   {/* Repossession / default warning banner if flagged */}
                                   {sys.isRepossessionFlagged && (
                                     <div style={{ background: 'rgba(239,68,68,0.2)', border: '1px solid #ef4444', borderRadius: '4px', padding: '8px', color: '#fca5a5', fontSize: '0.75rem', fontWeight: 600, marginBottom: '10px' }}>
-                                      🚨 REPOSSESSION NOTICE: Unpaid balance + 1% daily penalties has reached or exceeded product value. Total ownership retained by Idiasco. Equipment should be retrieved.
+                                      🚨 REPOSSESSION NOTICE: Unpaid balance + {sys.dailyPenaltyPercent ?? 1}% daily penalties has reached or exceeded product value. Total ownership retained by Idiasco. Equipment should be retrieved.
                                     </div>
                                   )}
 
@@ -1790,37 +1798,43 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                   <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                     💳 Transaction & STS Token History
                                   </span>
-                                  {sys.isLoanFinanced && sys.loanedCapital > 0 && (
+                                  {((sys.isLoanFinanced && sys.loanedCapital > 0) || sys.totalProductCost > 0) && (
                                     <div style={{ display: 'flex', gap: '8px', fontSize: '0.75rem', fontWeight: 'normal' }}>
                                       {sys.totalProductCost > 0 && (
                                         <span style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>
                                           Total Value: {formatNaira(sys.totalProductCost)}
                                         </span>
                                       )}
-                                      <span style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.3)', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>
-                                        Loan Capital: {formatNaira(sys.loanedCapital)}
-                                      </span>
+                                      {sys.isLoanFinanced && sys.loanedCapital > 0 && (
+                                        <span style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.3)', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>
+                                          Loan Capital: {formatNaira(sys.loanedCapital)}
+                                        </span>
+                                      )}
                                     </div>
                                   )}
                                 </h3>
 
-                                {/* Loan Progress Bar & Deficit Indicator */}
-                                {sys.isLoanFinanced && sys.loanedCapital > 0 && (() => {
+                                {/* Loan / Product Payment Progress Bar & Deficit Indicator */}
+                                {((sys.isLoanFinanced && sys.loanedCapital > 0) || sys.totalProductCost > 0) && (() => {
                                   const months = sys.agreementMonths || 6;
                                   const interestRate = sys.monthlyLoanInterestPercent || 10;
-                                  const totalRequired = sys.loanedCapital * (1 + (interestRate / 100 * months));
+                                  const isLoan = sys.isLoanFinanced && sys.loanedCapital > 0;
+                                  const totalRequired = isLoan
+                                    ? sys.loanedCapital * (1 + (interestRate / 100 * months))
+                                    : sys.totalProductCost;
                                   const totalPaid = txs.reduce((acc, t) => acc + (t.status === 'Completed' ? (t.amountPaid || 0) : 0), 0);
                                   const remaining = Math.max(0, totalRequired - totalPaid);
-                                  const percentPaid = Math.min(100, (totalPaid / totalRequired) * 100);
+                                  const percentPaid = totalRequired > 0 ? Math.min(100, (totalPaid / totalRequired) * 100) : 0;
                                   const monthlyTarget = totalRequired / months;
                                   const penalties = sys.accumulatedDailyPenalty || 0;
                                   const totalOwed = remaining + penalties;
+                                  const penaltyRateLabel = sys.dailyPenaltyPercent ?? 1;
 
                                   return (
                                     <div style={{ background: 'rgba(255, 255, 255, 0.02)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '10px 12px', marginBottom: '12px' }}>
                                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', marginBottom: '6px' }}>
                                         <span style={{ color: 'var(--text-muted)' }}>
-                                          Loan Progress: <strong style={{ color: 'white' }}>{formatNaira(totalPaid)}</strong> / {formatNaira(totalRequired)} ({percentPaid.toFixed(1)}%)
+                                          {isLoan ? 'Loan Progress:' : 'Product Payment Progress:'} <strong style={{ color: 'white' }}>{formatNaira(totalPaid)}</strong> / {formatNaira(totalRequired)} ({percentPaid.toFixed(1)}%)
                                         </span>
                                         <span style={{ color: remaining > 0 ? '#f59e0b' : 'var(--success)', fontWeight: 600 }}>
                                           Remaining: {formatNaira(remaining)}
@@ -1833,7 +1847,7 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                         <span>🎯 Monthly Target: <strong style={{ color: '#60a5fa' }}>{formatNaira(monthlyTarget)}/mo</strong> ({months} mos)</span>
                                         {penalties > 0 && (
                                           <span style={{ color: '#ef4444', fontWeight: 600 }}>
-                                            ⚠️ 1% Daily Penalties: +{formatNaira(penalties)} (Total Owed: {formatNaira(totalOwed)})
+                                            ⚠️ {penaltyRateLabel}% Daily Penalties: +{formatNaira(penalties)} (Total Owed: {formatNaira(totalOwed)})
                                           </span>
                                         )}
                                       </div>

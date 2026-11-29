@@ -56,10 +56,18 @@ namespace SolarPaygo.Api.Services
             summary.MonthlyInterestPercent = system.MonthlyLoanInterestPercent > 0 ? system.MonthlyLoanInterestPercent : 10.0m;
             summary.AgreementMonths = system.AgreementMonths > 0 ? system.AgreementMonths : 6;
 
-            // Simple 10% monthly interest on loaned capital across agreement duration:
-            // e.g. 1M loan, 10% interest for 6 months = 1M + (1M * 0.10 * 6) = 1.6M
-            summary.TotalInterestAmount = summary.LoanedCapital * (summary.MonthlyInterestPercent / 100m) * summary.AgreementMonths;
-            summary.TotalRepaymentRequired = summary.LoanedCapital + summary.TotalInterestAmount;
+            // For loan customers: TotalRepayment = LoanedCapital + (LoanedCapital * monthlyRate% * months)
+            // For direct buyers (not on loan): TotalRepayment = TotalProductCost
+            if (system.IsLoanFinanced && summary.LoanedCapital > 0m)
+            {
+                summary.TotalInterestAmount = summary.LoanedCapital * (summary.MonthlyInterestPercent / 100m) * summary.AgreementMonths;
+                summary.TotalRepaymentRequired = summary.LoanedCapital + summary.TotalInterestAmount;
+            }
+            else
+            {
+                summary.TotalInterestAmount = 0m;
+                summary.TotalRepaymentRequired = summary.TotalProductCost;
+            }
             summary.MonthlyQuotaNaira = summary.AgreementMonths > 0 ? (summary.TotalRepaymentRequired / summary.AgreementMonths) : summary.TotalRepaymentRequired;
 
             summary.TotalAmountPaid = totalAmountPaid;
@@ -88,10 +96,10 @@ namespace SolarPaygo.Api.Services
         /// </summary>
         public static async Task EvaluateDailyPenaltiesAsync(SolarDbContext db, ILogger logger, CancellationToken ct)
         {
-            // Evaluate any system with a TotalProductCost set — covers both loan customers
-            // (IsLoanFinanced=true) and direct buyers who have a product value tracked.
+            // Only evaluate daily penalty / interest when IsLoanFinanced is true.
+            // Direct buyers (IsLoanFinanced == false) never accrue interest or daily penalties.
             var loanSystems = await db.SolarSystems
-                .Where(s => s.DeletedAt == null && s.TotalProductCost != null && s.TotalProductCost > 0)
+                .Where(s => s.DeletedAt == null && s.IsLoanFinanced && s.LoanedCapital != null && s.LoanedCapital > 0)
                 .ToListAsync(ct);
 
             if (loanSystems.Count == 0) return;
@@ -122,20 +130,30 @@ namespace SolarPaygo.Api.Services
                     .Where(t => t.SolarSystemId == sys.Id && t.Status == "Completed")
                     .SumAsync(t => t.AmountPaid, ct);
 
-                decimal interestRate = sys.MonthlyLoanInterestPercent > 0 ? sys.MonthlyLoanInterestPercent : 10.0m;
-                decimal totalRequired = (sys.LoanedCapital ?? 0m) * (1m + (interestRate / 100m * months));
+                decimal totalRequired;
+                if (sys.IsLoanFinanced && (sys.LoanedCapital ?? 0m) > 0m)
+                {
+                    decimal interestRate = sys.MonthlyLoanInterestPercent > 0 ? sys.MonthlyLoanInterestPercent : 10.0m;
+                    totalRequired = (sys.LoanedCapital ?? 0m) * (1m + (interestRate / 100m * months));
+                }
+                else
+                {
+                    // Direct buyer: target is TotalProductCost
+                    totalRequired = sys.TotalProductCost ?? 0m;
+                }
                 decimal remainingBalance = Math.Max(0m, totalRequired - totalPaid);
 
                 if (remainingBalance > 0)
                 {
                     // Configurable daily penalty rate (default 1%) on whatever is left to be paid
-                    decimal penaltyRate = sys.DailyPenaltyPercent > 0 ? sys.DailyPenaltyPercent / 100m : 0.01m;
+                    decimal penaltyPercent = sys.DailyPenaltyPercent > 0 ? sys.DailyPenaltyPercent : 1.0m;
+                    decimal penaltyRate = penaltyPercent / 100m;
                     decimal dailyPenalty = Math.Round(remainingBalance * penaltyRate, 2);
                     sys.AccumulatedDailyPenalty += dailyPenalty;
                     sys.LastPenaltyAccrualDate = today;
 
-                    logger.LogInformation("[LoanContract] System {HardwareId}: Accrued 1% daily penalty ₦{Penalty} on remaining balance ₦{Balance}. Total penalties: ₦{TotalPenalties}",
-                        sys.HardwareId, dailyPenalty, remainingBalance, sys.AccumulatedDailyPenalty);
+                    logger.LogInformation("[LoanContract] System {HardwareId}: Accrued {Rate}% daily penalty ₦{Penalty} on remaining balance ₦{Balance}. Total penalties: ₦{TotalPenalties}",
+                        sys.HardwareId, penaltyPercent, dailyPenalty, remainingBalance, sys.AccumulatedDailyPenalty);
 
                     decimal totalOwed = remainingBalance + sys.AccumulatedDailyPenalty;
                     decimal productCost = sys.TotalProductCost ?? 0m;
