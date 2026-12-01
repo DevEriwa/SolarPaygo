@@ -285,7 +285,6 @@ namespace SolarPaygo.Api.Controllers
             var transactions = await _context.Transactions
                 .Where(t => t.SolarSystemId == id)
                 .OrderByDescending(t => t.TransactionDate)
-                .Take(20)
                 .ToListAsync();
 
             // Include computed MeterOnline flag (true if last sync within 15 minutes)
@@ -323,7 +322,6 @@ namespace SolarPaygo.Api.Controllers
             var transactions = await _context.Transactions
                 .Where(t => t.SolarSystemId == id)
                 .OrderByDescending(t => t.TransactionDate)
-                .Take(25)
                 .ToListAsync();
 
             return Ok(transactions);
@@ -379,7 +377,6 @@ namespace SolarPaygo.Api.Controllers
             var transactions = await _context.Transactions
                 .Where(t => t.SolarSystemId == system.Id)
                 .OrderByDescending(t => t.TransactionDate)
-                .Take(10)
                 .ToListAsync();
 
             // Compute Monthly Agreement Target & Dynamic Deficit Recalculation
