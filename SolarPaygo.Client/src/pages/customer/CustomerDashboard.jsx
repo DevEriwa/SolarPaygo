@@ -769,10 +769,67 @@ export default function CustomerDashboard() {
 
         {/* Transaction History — detailed view matching admin panel */}
         <div className="glass-panel">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '20px' }}>
-            <History size={20} color="var(--primary-accent)" />
-            <h2 className="section-title" style={{ marginBottom: 0 }}>Transaction History</h2>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '20px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <History size={20} color="var(--primary-accent)" />
+              <h2 className="section-title" style={{ marginBottom: 0 }}>Transaction History</h2>
+            </div>
+            {((system.isLoanFinanced && system.loanedCapital > 0) || system.totalProductCost > 0) && (
+              <div style={{ display: 'flex', gap: '8px', fontSize: '0.75rem', fontWeight: 'normal' }}>
+                {system.totalProductCost > 0 && (
+                  <span style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>
+                    Total Value: {formatNaira(system.totalProductCost)}
+                  </span>
+                )}
+                {system.isLoanFinanced && system.loanedCapital > 0 && (
+                  <span style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.3)', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>
+                    Loan Capital: {formatNaira(system.loanedCapital)}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
+
+          {/* Product / Loan Payment Progress Bar & Deficit Indicator (matches admin view) */}
+          {((system.isLoanFinanced && system.loanedCapital > 0) || system.totalProductCost > 0) && (() => {
+            const months = system.agreementMonths || 6;
+            const interestRate = system.monthlyLoanInterestPercent || 10;
+            const isLoan = system.isLoanFinanced && system.loanedCapital > 0;
+            const totalRequired = isLoan
+              ? system.loanedCapital * (1 + (interestRate / 100 * months))
+              : system.totalProductCost;
+            const totalPaid = (recentTransactions || []).reduce((acc, t) => acc + (t.status === 'Completed' ? (t.amountPaid || 0) : 0), 0);
+            const remaining = Math.max(0, totalRequired - totalPaid);
+            const percentPaid = totalRequired > 0 ? Math.min(100, (totalPaid / totalRequired) * 100) : 0;
+            const monthlyTarget = totalRequired / months;
+            const penalties = system.accumulatedDailyPenalty || 0;
+            const totalOwed = remaining + penalties;
+            const penaltyRateLabel = system.dailyPenaltyPercent ?? 1;
+
+            return (
+              <div style={{ background: 'rgba(255, 255, 255, 0.02)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '10px 12px', marginBottom: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', marginBottom: '6px' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>
+                    {isLoan ? 'Loan Progress:' : 'Product Payment Progress:'} <strong style={{ color: 'white' }}>{formatNaira(totalPaid)}</strong> / {formatNaira(totalRequired)} ({percentPaid.toFixed(1)}%)
+                  </span>
+                  <span style={{ color: remaining > 0 ? '#f59e0b' : 'var(--success)', fontWeight: 600 }}>
+                    Remaining: {formatNaira(remaining)}
+                  </span>
+                </div>
+                <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '3px', overflow: 'hidden', marginBottom: '6px' }}>
+                  <div style={{ width: `${percentPaid}%`, height: '100%', background: percentPaid >= 100 ? 'var(--success)' : '#3b82f6', borderRadius: '3px', transition: 'width 0.3s' }}></div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                  <span>🎯 Monthly Target: <strong style={{ color: '#60a5fa' }}>{formatNaira(monthlyTarget)}/mo</strong> ({months} mos)</span>
+                  {penalties > 0 && (
+                    <span style={{ color: '#ef4444', fontWeight: 600 }}>
+                      ⚠️ {penaltyRateLabel}% Daily Penalties: +{formatNaira(penalties)} (Total Owed: {formatNaira(totalOwed)})
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
           
           <div style={{ overflowX: 'auto', maxHeight: '360px', overflowY: 'auto' }}>
             {recentTransactions?.length > 0 ? (
