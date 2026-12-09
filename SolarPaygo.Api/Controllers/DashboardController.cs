@@ -428,6 +428,9 @@ namespace SolarPaygo.Api.Controllers
                     system.Voltage, system.Current, system.Power, system.RelayState, system.CoverState, system.IsOverloaded,
                     system.GeneratorCapacity, system.PricePlanId, system.DeviceGroupId,
                     system.AgreementMonths, system.AgreementStartDate,
+                    system.IsLoanFinanced, system.TotalProductCost, system.LoanedCapital,
+                    system.MonthlyLoanInterestPercent, system.AutoRelayCutOnUnmetQuota,
+                    system.AccumulatedDailyPenalty, system.DailyPenaltyPercent, system.IsRepossessionFlagged,
                     PricePlan = system.PricePlan == null ? null : new {
                         system.PricePlan.Id, system.PricePlan.Band, system.PricePlan.Name,
                         system.PricePlan.PricePerKwh,
