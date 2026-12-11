@@ -240,6 +240,20 @@ namespace SolarPaygo.Api.Controllers
                     }
                 }
 
+                // Keep PrepaidNairaBalance aligned with the physical meter's ResidualAmount:
+                // - On plain per-kWh plans (TimeFloorProtectionEnabled == false), Naira = AvailableUnits * rate.
+                // - On Time-Floor plans, never let Naira exceed AvailableUnits * rate (e.g. when meter hits 0.00 kWh at 0W).
+                decimal currentRate = PricingEngine.ResolveRate(sys);
+                decimal nairaFromMeterUnits = Math.Round(sys.AvailableUnits * currentRate, 2);
+                if (sys.PricePlan != null && !sys.PricePlan.TimeFloorProtectionEnabled)
+                {
+                    sys.PrepaidNairaBalance = nairaFromMeterUnits;
+                }
+                else if (sys.PrepaidNairaBalance > nairaFromMeterUnits)
+                {
+                    sys.PrepaidNairaBalance = nairaFromMeterUnits;
+                }
+
                 // Update sync markers
                 sys.LastSyncTime = now;
                 sys.LastSyncKwh = status.CumulativeConsumption;
