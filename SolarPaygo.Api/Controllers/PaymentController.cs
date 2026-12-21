@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -382,11 +382,27 @@ namespace SolarPaygo.Api.Controllers
                 return (true, "Duplicate transaction processed successfully", null, null);
             }
 
-            // Find matching Solar System
-            var system = await _context.SolarSystems.Include(s => s.PricePlan).FirstOrDefaultAsync(s =>
-                s.VirtualAccountNumber == virtualAccountNumber ||
-                s.HardwareId == customerIdentifier ||
-                s.StronMeterId == customerIdentifier);
+            // Find matching Solar System: prioritize VirtualAccountNumber (bank account) first
+            // so moving a physical meter to a new customer never credits an old deactivated account.
+            SolarSystem? system = null;
+            if (!string.IsNullOrWhiteSpace(virtualAccountNumber))
+            {
+                system = await _context.SolarSystems
+                    .Include(s => s.PricePlan)
+                    .Where(s => s.DeletedAt == null && s.VirtualAccountNumber == virtualAccountNumber)
+                    .OrderByDescending(s => s.Id)
+                    .FirstOrDefaultAsync();
+            }
+
+            if (system == null && !string.IsNullOrWhiteSpace(customerIdentifier))
+            {
+                system = await _context.SolarSystems
+                    .Include(s => s.PricePlan)
+                    .Where(s => s.DeletedAt == null && s.Status != "Disabled" &&
+                                (s.HardwareId == customerIdentifier || s.StronMeterId == customerIdentifier))
+                    .OrderByDescending(s => s.Id)
+                    .FirstOrDefaultAsync();
+            }
 
             if (system == null)
             {
@@ -408,9 +424,15 @@ namespace SolarPaygo.Api.Controllers
             // PrepaidNairaBalance so repeated payments don't re-vend off the full historical total.
             system.PendingWalletBalance += amountPaid;
 
-            // Check if meter is online:
-            bool isMeterOnline = system.LastSyncTime.HasValue 
-                && (DateTime.UtcNow - system.LastSyncTime.Value).TotalMinutes < 15;
+            // Check if the physical meter is online (use the latest LastSyncTime across any active
+            // record sharing this StronMeterId so a moved meter's online status is still detected).
+            var trimmedMeterId = system.StronMeterId.Trim();
+            var latestMeterSync = await _context.SolarSystems
+                .Where(s => s.DeletedAt == null && s.Status != "Disabled" &&
+                            s.StronMeterId == trimmedMeterId && s.LastSyncTime != null)
+                .MaxAsync(s => (DateTime?)s.LastSyncTime);
+            bool isMeterOnline = latestMeterSync.HasValue
+                && (DateTime.UtcNow - latestMeterSync.Value).TotalMinutes < 15;
 
             if (!isMeterOnline)
             {

@@ -106,7 +106,16 @@ namespace SolarPaygo.Api.Controllers
         // Returns true if the meter responded (online), false if offline/unreachable
         private async Task<bool> SyncSystemAndApplyBilling(SolarSystem sys)
         {
+            if (sys.DeletedAt != null || sys.Status == "Disabled") return false;
             if (string.IsNullOrWhiteSpace(sys.StronMeterId)) return false;
+
+            // If this physical StronMeterId has been reassigned to a newer active customer,
+            // never pull live Stron telemetry onto this older account.
+            var trimmedMeterId = sys.StronMeterId.Trim();
+            bool hasNewerOwner = await _context.SolarSystems
+                .AnyAsync(s => s.DeletedAt == null && s.Status != "Disabled" &&
+                               s.StronMeterId == trimmedMeterId && s.Id > sys.Id);
+            if (hasNewerOwner) return false;
 
             // 1. Call Stron live API to get the current meter status
             var status = await _vendingService.QueryMeterStatusAsync(sys.StronMeterId, DateTime.UtcNow);
