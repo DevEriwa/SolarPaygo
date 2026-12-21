@@ -73,48 +73,11 @@ namespace SolarPaygo.Api.Services
                 var vendingService = scope.ServiceProvider.GetRequiredService<IStronVendingService>();
                 var emailService = scope.ServiceProvider.GetService<IEmailService>();
 
-                // Select non-deleted systems that are Active or Locked (skip Disabled/archived systems).
-                // If a physical meter ID was reassigned to a newer customer without disabling the old row,
-                // only sync the most recent record (highest Id) per StronMeterId so old accounts don't mirror live telemetry.
-                var allActiveSystems = await db.SolarSystems
+                // Select systems that are Active or Locked (skip Disabled systems to prevent unnecessary network requests)
+                var systems = await db.SolarSystems
                     .Include(s => s.PricePlan)
-                    .Where(s => s.DeletedAt == null && (s.Status == "Active" || s.Status == "Locked"))
+                    .Where(s => s.Status == "Active" || s.Status == "Locked")
                     .ToListAsync(cancellationToken);
-
-                var newestIdByMeter = allActiveSystems
-                    .Where(s => !string.IsNullOrWhiteSpace(s.StronMeterId))
-                    .GroupBy(s => s.StronMeterId!.Trim())
-                    .ToDictionary(g => g.Key, g => g.Max(x => x.Id));
-
-                // Automatically clear any stale mirrored live readings on superseded accounts (older Id
-                // for the same StronMeterId) while preserving all historical Transactions & UsageLogs.
-                bool clearedStale = false;
-                foreach (var oldSys in allActiveSystems.Where(s =>
-                    !string.IsNullOrWhiteSpace(s.StronMeterId) &&
-                    newestIdByMeter.GetValueOrDefault(s.StronMeterId!.Trim()) != s.Id))
-                {
-                    if (oldSys.AvailableUnits != 0m || oldSys.PrepaidNairaBalance != 0m ||
-                        oldSys.Power != 0m || oldSys.Current != 0m || oldSys.RelayState != "0")
-                    {
-                        oldSys.AvailableUnits = 0m;
-                        oldSys.PrepaidNairaBalance = 0m;
-                        oldSys.Power = 0m;
-                        oldSys.Current = 0m;
-                        oldSys.RelayState = "0";
-                        clearedStale = true;
-                        _logger.LogInformation("[TelemetrySync] Cleared mirrored live balance on superseded system {HardwareId} (Meter {MeterId} moved to newer owner).",
-                            oldSys.HardwareId, oldSys.StronMeterId);
-                    }
-                }
-                if (clearedStale)
-                {
-                    await db.SaveChangesAsync(cancellationToken);
-                }
-
-                var systems = allActiveSystems
-                    .Where(s => string.IsNullOrWhiteSpace(s.StronMeterId) ||
-                                newestIdByMeter.GetValueOrDefault(s.StronMeterId.Trim()) == s.Id)
-                    .ToList();
 
                 if (systems.Count == 0)
                 {
