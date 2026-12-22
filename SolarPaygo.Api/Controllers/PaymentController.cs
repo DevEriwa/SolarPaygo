@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -477,9 +477,35 @@ namespace SolarPaygo.Api.Controllers
 
             if (vendOutcome.Outcome == WalletVendOutcome.InsufficientBalance)
             {
+                // Record a Transaction with PaymentReference so SquadPaymentSyncService idempotency
+                // never re-credits the same below-threshold payment on subsequent 2-minute syncs.
+                var walletTx = new Transaction
+                {
+                    SolarSystemId = system.Id,
+                    AmountPaid = amountPaid,
+                    UnitsAdded = 0m,
+                    UsedAmount = 0m,
+                    AddedToWallet = amountPaid,
+                    WalletBalanceAfter = system.PendingWalletBalance,
+                    RateAtTime = vendOutcome.Rate,
+                    Status = "In Wallet (Below Min Threshold)",
+                    StsToken = null,
+                    PaymentReference = reference,
+                    TransactionDate = DateTime.UtcNow,
+                    IsDeliveredToMeter = false
+                };
+                _context.Transactions.Add(walletTx);
+
                 _logger.LogInformation("[ProcessPayment] Payment of ₦{Amount} added to pending wallet for account {Acc}. Pending wallet: ₦{Wallet} (below ₦{Threshold:N2} minimum token threshold at this rate).", amountPaid, virtualAccountNumber, vendOutcome.WalletBalance, vendOutcome.MinimumThreshold);
                 await _context.SaveChangesAsync();
-                return (true, $"Payment of ₦{amountPaid:N2} added to your wallet. Pending wallet balance is ₦{vendOutcome.WalletBalance:N2}. Minimum ₦{vendOutcome.MinimumThreshold:N2} required to generate a 0.1 kWh token at your current rate.", null, system);
+
+                try
+                {
+                    await _hubContext.Clients.Group(system.HardwareId).SendAsync("ReceiveSystemUpdate");
+                }
+                catch (Exception ex) { _logger.LogError(ex, "Failed to broadcast SignalR update."); }
+
+                return (true, $"Payment of ₦{amountPaid:N2} added to your wallet. Pending wallet balance is ₦{vendOutcome.WalletBalance:N2}. Minimum ₦{vendOutcome.MinimumThreshold:N2} required to generate a 0.1 kWh token at your current rate.", walletTx, system);
             }
 
             // Vended successfully.
