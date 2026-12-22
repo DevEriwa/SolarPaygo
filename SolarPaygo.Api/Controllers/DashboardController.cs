@@ -106,16 +106,7 @@ namespace SolarPaygo.Api.Controllers
         // Returns true if the meter responded (online), false if offline/unreachable
         private async Task<bool> SyncSystemAndApplyBilling(SolarSystem sys)
         {
-            if (sys.DeletedAt != null || sys.Status == "Disabled") return false;
             if (string.IsNullOrWhiteSpace(sys.StronMeterId)) return false;
-
-            // If this physical StronMeterId has been reassigned to a newer active customer,
-            // never pull live Stron telemetry onto this older account.
-            var trimmedMeterId = sys.StronMeterId.Trim();
-            bool hasNewerOwner = await _context.SolarSystems
-                .AnyAsync(s => s.DeletedAt == null && s.Status != "Disabled" &&
-                               s.StronMeterId == trimmedMeterId && s.Id > sys.Id);
-            if (hasNewerOwner) return false;
 
             // 1. Call Stron live API to get the current meter status
             var status = await _vendingService.QueryMeterStatusAsync(sys.StronMeterId, DateTime.UtcNow);
@@ -247,20 +238,6 @@ namespace SolarPaygo.Api.Controllers
                             await _vendingService.SetRemoteSwitchAsync(sys.StronMeterId, turnOn: false);
                         }
                     }
-                }
-
-                // Keep PrepaidNairaBalance aligned with the physical meter's ResidualAmount:
-                // - On plain per-kWh plans (TimeFloorProtectionEnabled == false), Naira = AvailableUnits * rate.
-                // - On Time-Floor plans, never let Naira exceed AvailableUnits * rate (e.g. when meter hits 0.00 kWh at 0W).
-                decimal currentRate = PricingEngine.ResolveRate(sys);
-                decimal nairaFromMeterUnits = Math.Round(sys.AvailableUnits * currentRate, 2);
-                if (sys.PricePlan != null && !sys.PricePlan.TimeFloorProtectionEnabled)
-                {
-                    sys.PrepaidNairaBalance = nairaFromMeterUnits;
-                }
-                else if (sys.PrepaidNairaBalance > nairaFromMeterUnits)
-                {
-                    sys.PrepaidNairaBalance = nairaFromMeterUnits;
                 }
 
                 // Update sync markers
