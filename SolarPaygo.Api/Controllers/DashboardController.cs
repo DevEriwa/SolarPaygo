@@ -1049,6 +1049,7 @@ namespace SolarPaygo.Api.Controllers
             };
 
             system.AvailableUnits += actualUnitsVended;
+            system.PrepaidNairaBalance += usedAmount;
             system.CumulativeKwhBought += actualUnitsVended;
             system.PendingWalletBalance = walletAfter;
 
