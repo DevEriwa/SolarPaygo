@@ -400,12 +400,9 @@ namespace SolarPaygo.Api.Controllers
                 return (false, "Configuration error: No meter ID is linked to this solar system. Please contact your administrator to complete the setup before making a payment.", null, null);
             }
 
-            // Feeds the daily hybrid-billing/relay-lock subsystem (DashboardController/
-            // TelemetrySyncService) — unrelated to vending, left completely unchanged.
-            system.PrepaidNairaBalance += amountPaid;
-
-            // Vend-only pool: naira paid but not yet converted into units. Kept separate from
-            // PrepaidNairaBalance so repeated payments don't re-vend off the full historical total.
+            // Deposit into PendingWalletBalance first; PrepaidNairaBalance is credited only when
+            // tokens are actually vended (in TryVendFromWalletAsync / TelemetrySyncService / AdminRedeemWallet)
+            // so offline or below-threshold wallet funds are never drained before units are delivered.
             system.PendingWalletBalance += amountPaid;
 
             // Check if meter is online:
@@ -678,8 +675,9 @@ namespace SolarPaygo.Api.Controllers
                 IsDeliveredToMeter = otaSuccess
             };
 
-            // Update system units
+            // Update system units & prepaid naira balance for the exact amount vended
             system.AvailableUnits += actualUnitsVended;
+            system.PrepaidNairaBalance += usedAmount;
             system.CumulativeKwhBought += actualUnitsVended; // Track total units ever purchased
 
             // Deduct exactly what was converted from the pending wallet, leaving any true

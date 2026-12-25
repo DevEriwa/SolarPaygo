@@ -1,4 +1,4 @@
-﻿using SolarPaygo.Api.Models;
+using SolarPaygo.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -182,6 +182,7 @@ namespace SolarPaygo.Api.Services
                                 };
 
                                 sys.AvailableUnits += actualUnitsVended;
+                                sys.PrepaidNairaBalance += usedAmount;
                                 sys.CumulativeKwhBought += actualUnitsVended;
                                 sys.PendingWalletBalance = walletAfter;
 
