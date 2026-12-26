@@ -2,6 +2,7 @@ import InvestorAdminSection from '../components/InvestorAdminSection';
 import React, { useState, useEffect } from 'react';
 import { Search, Lock, Unlock, MinusCircle, CreditCard, Plus, Activity, User, ShieldAlert, BadgeCheck, Phone, Mail, FileText, Coins, Power, Key, Trash2 } from 'lucide-react';
 import { BASE_URL } from '../config';
+import { getMonthlyPaymentBreakdown, formatShortNaira } from '../utils/monthlyPayments';
 
 export default function Dashboard({ dashboardData, loading, refreshData, pricePlans = [] }) {
   const [filter, setFilter] = useState('All');
@@ -1829,6 +1830,7 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                   const penalties = sys.accumulatedDailyPenalty || 0;
                                   const totalOwed = remaining + penalties;
                                   const penaltyRateLabel = sys.dailyPenaltyPercent ?? 1;
+                                  const monthlyBreakdown = getMonthlyPaymentBreakdown(txs, months, sys.agreementStartDate);
 
                                   return (
                                     <div style={{ background: 'rgba(255, 255, 255, 0.02)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '10px 12px', marginBottom: '12px' }}>
@@ -1843,13 +1845,30 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                       <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '3px', overflow: 'hidden', marginBottom: '6px' }}>
                                         <div style={{ width: `${percentPaid}%`, height: '100%', background: percentPaid >= 100 ? 'var(--success)' : '#3b82f6', borderRadius: '3px', transition: 'width 0.3s' }}></div>
                                       </div>
-                                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-muted)', flexWrap: 'wrap', gap: '6px' }}>
                                         <span>🎯 Monthly Target: <strong style={{ color: '#60a5fa' }}>{formatNaira(monthlyTarget)}/mo</strong> ({months} mos)</span>
                                         {penalties > 0 && (
                                           <span style={{ color: '#ef4444', fontWeight: 600 }}>
                                             ⚠️ {penaltyRateLabel}% Daily Penalties: +{formatNaira(penalties)} (Total Owed: {formatNaira(totalOwed)})
                                           </span>
                                         )}
+                                      </div>
+                                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                                        {monthlyBreakdown.map((m) => {
+                                          const met = m.paid >= monthlyTarget && monthlyTarget > 0;
+                                          const color = met ? '#34d399' : m.paid > 0 ? '#fbbf24' : 'var(--text-muted)';
+                                          const bg = met ? 'rgba(16, 185, 129, 0.12)' : m.paid > 0 ? 'rgba(245, 158, 11, 0.1)' : 'rgba(255, 255, 255, 0.03)';
+                                          const border = met ? 'rgba(16, 185, 129, 0.35)' : m.paid > 0 ? 'rgba(245, 158, 11, 0.3)' : 'rgba(255, 255, 255, 0.08)';
+                                          return (
+                                            <span
+                                              key={m.index}
+                                              title={`Month ${m.index} (${m.label}): Paid ${formatNaira(m.paid)} of ${formatNaira(monthlyTarget)}`}
+                                              style={{ fontSize: '0.7rem', padding: '2px 7px', borderRadius: '4px', background: bg, border: `1px solid ${border}`, color, fontWeight: 600 }}
+                                            >
+                                              m{m.index}/{formatShortNaira(m.paid)}
+                                            </span>
+                                          );
+                                        })}
                                       </div>
                                     </div>
                                   );
