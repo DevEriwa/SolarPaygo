@@ -8,10 +8,12 @@ using SolarPaygo.Api.Models;
 using SolarPaygo.Api.Services;
 using SolarPaygo.Api.Hubs;
 using Microsoft.AspNetCore.SignalR;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SolarPaygo.Api.Controllers
@@ -362,6 +364,8 @@ namespace SolarPaygo.Api.Controllers
 
         // --- INTERNAL LOGIC ---
 
+        private static readonly ConcurrentDictionary<string, SemaphoreSlim> _referenceLocks = new();
+
         private async Task<(bool Success, string Message, Transaction? Transaction, SolarSystem? System)> ProcessPaymentInternal(
             string virtualAccountNumber,
             string customerIdentifier,
@@ -372,6 +376,28 @@ namespace SolarPaygo.Api.Controllers
             {
                 return (false, "Invalid amount", null, null);
             }
+
+            // Serialize concurrent requests for the same PaymentReference (e.g. Squad webhook +
+            // SquadPaymentSyncService arriving simultaneously) so Stron never vends two tokens.
+            string lockKey = string.IsNullOrWhiteSpace(reference) ? Guid.NewGuid().ToString("N") : reference.Trim();
+            var refLock = _referenceLocks.GetOrAdd(lockKey, _ => new SemaphoreSlim(1, 1));
+            await refLock.WaitAsync();
+            try
+            {
+                return await ProcessPaymentInternalCore(virtualAccountNumber, customerIdentifier, amountPaid, reference);
+            }
+            finally
+            {
+                refLock.Release();
+            }
+        }
+
+        private async Task<(bool Success, string Message, Transaction? Transaction, SolarSystem? System)> ProcessPaymentInternalCore(
+            string virtualAccountNumber,
+            string customerIdentifier,
+            decimal amountPaid,
+            string reference)
+        {
 
             // Prevent duplicate webhook processing (Idempotency check)
             bool txExists = await _context.Transactions.AnyAsync(t => t.PaymentReference == reference);
