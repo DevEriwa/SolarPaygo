@@ -103,6 +103,10 @@ namespace SolarPaygo.Api.Services
                             continue;
                         }
 
+                        // Reload fresh DB state AFTER the slow Stron HTTP call so any payment or
+                        // admin update that arrived while querying Stron is never overwritten.
+                        await db.Entry(sys).ReloadAsync(cancellationToken);
+
                         // 1. Offline Recharge Auto-Delivery: Deliver any pending offline tokens now that meter is online
                         var undeliveredTokens = await db.Transactions
                             .Where(t => t.SolarSystemId == sys.Id && !t.IsDeliveredToMeter && !string.IsNullOrEmpty(t.StsToken))
@@ -230,6 +234,7 @@ namespace SolarPaygo.Api.Services
                             sys.Status = "Locked";
                             sys.RelayState = "0";
                             await vendingService.SetRemoteSwitchAsync(sys.StronMeterId, turnOn: false);
+                            await db.SaveChangesAsync(cancellationToken);
                             continue; 
                         }
 
@@ -307,6 +312,9 @@ namespace SolarPaygo.Api.Services
                             sys.LastSyncKwh = status.CumulativeConsumption;
                             sys.LastBillingDate = now.Date;
                         }
+
+                        // Save this system immediately instead of holding stale entities across the entire loop
+                        await db.SaveChangesAsync(cancellationToken);
                     }
                     catch (Exception ex)
                     {
@@ -314,8 +322,7 @@ namespace SolarPaygo.Api.Services
                     }
                 }
 
-                await db.SaveChangesAsync(cancellationToken);
-                _logger.LogInformation("[TelemetrySync] Background sync successfully saved changes to database.");
+                _logger.LogInformation("[TelemetrySync] Background sync cycle completed.");
             }
             catch (Exception ex)
             {
