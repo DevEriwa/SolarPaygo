@@ -267,8 +267,16 @@ namespace SolarPaygo.Api.Services
                                     sys.DailyAmountCharged += amountToDeduct;
                                 }
 
-                                // Core Business Rule: Balance == 0 -> Cut Power (Lock Relay); Balance > 0 -> Enable Power (Close Relay)
-                                if (sys.PrepaidNairaBalance <= 0 || sys.AvailableUnits <= 0)
+                                // Core Business Rule:
+                                // - On Time-Floor plans (or legacy unassigned), cut if PrepaidNairaBalance <= 0 || AvailableUnits <= 0.
+                                // - On plain per-kWh plans (TimeFloorProtectionEnabled == false), only cut when BOTH are depleted
+                                //   so a customer with remaining kWh on their meter isn't cut off early.
+                                bool timeFloorActive = sys.PricePlan?.TimeFloorProtectionEnabled ?? true;
+                                bool shouldCutRelay = timeFloorActive
+                                    ? (sys.PrepaidNairaBalance <= 0 || sys.AvailableUnits <= 0)
+                                    : (sys.PrepaidNairaBalance <= 0 && sys.AvailableUnits <= 0);
+
+                                if (shouldCutRelay)
                                 {
                                     if (sys.Status != "Locked" || sys.RelayState != "0")
                                     {
@@ -278,7 +286,7 @@ namespace SolarPaygo.Api.Services
                                         await vendingService.SetRemoteSwitchAsync(sys.StronMeterId, turnOn: false);
                                     }
                                 }
-                                else if (sys.PrepaidNairaBalance > 0 && sys.AvailableUnits > 0)
+                                else if (timeFloorActive ? (sys.PrepaidNairaBalance > 0 && sys.AvailableUnits > 0) : (sys.PrepaidNairaBalance > 0 || sys.AvailableUnits > 0))
                                 {
                                     if (sys.Status == "Locked" || sys.RelayState == "0")
                                     {
