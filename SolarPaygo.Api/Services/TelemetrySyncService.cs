@@ -172,7 +172,8 @@ namespace SolarPaygo.Api.Services
                                 var autoTx = new Transaction
                                 {
                                     SolarSystemId = sys.Id,
-                                    AmountPaid = usedAmount,
+                                    // Wallet funds were already counted in AmountPaid when the payment arrived.
+                                    AmountPaid = 0m,
                                     UnitsAdded = actualUnitsVended,
                                     UsedAmount = usedAmount,
                                     AddedToWallet = 0m,
@@ -300,6 +301,19 @@ namespace SolarPaygo.Api.Services
                                         sys.RelayState = "1";
                                         await vendingService.SetRemoteSwitchAsync(sys.StronMeterId, turnOn: true);
                                     }
+                                }
+                            }
+
+                            // Safe auto-rectify on plain per-kWh plans ONLY when BOTH balances are > 0
+                            // (never turns ₦0 into free credit, never erases Time-Floor, and never auto-vends Stron in a loop).
+                            if (sys.PricePlan != null && !sys.PricePlan.TimeFloorProtectionEnabled &&
+                                sys.PrepaidNairaBalance > 0m && sys.AvailableUnits > 0m)
+                            {
+                                decimal currentRate = PricingEngine.ResolveRate(sys);
+                                decimal kwhValueNaira = Math.Round(sys.AvailableUnits * currentRate, 2);
+                                if (kwhValueNaira > sys.PrepaidNairaBalance + 1m)
+                                {
+                                    sys.PrepaidNairaBalance = kwhValueNaira;
                                 }
                             }
 

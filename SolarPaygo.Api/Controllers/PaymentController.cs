@@ -675,7 +675,7 @@ namespace SolarPaygo.Api.Controllers
             // the rate that applied is still in hand - after the wallet has been drawn down
             // there is no way to recover it, and a later guess from the current rate would be
             // wrong for anybody whose band has changed.
-            decimal amountPaidHere = amountPaidThisTransaction ?? (actualUnitsVended * rate);
+            decimal amountPaidHere = amountPaidThisTransaction ?? 0m;
             decimal usedAmount = Math.Round(actualUnitsVended * rate, 2);
             decimal walletAfter = Math.Max(0m, system.PendingWalletBalance - usedAmount);
 

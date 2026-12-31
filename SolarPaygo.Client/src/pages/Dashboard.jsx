@@ -1042,6 +1042,19 @@ export default function Dashboard({ dashboardData, loading, refreshData, pricePl
                                   </button>
                                 </div>
 
+                                <button
+                                  onClick={() => {
+                                    if (confirm(`Rectify Naira & meter kWh for ${sys.hardwareId} using the higher of the two values?`)) {
+                                      handleAdminAction(sys.id, 'rectify-balance');
+                                    }
+                                  }}
+                                  disabled={adminActionLoading}
+                                  className="action-btn"
+                                  style={{ width: '100%', padding: '9px', marginBottom: '16px', background: 'rgba(59, 130, 246, 0.12)', color: '#60a5fa', borderColor: 'rgba(59, 130, 246, 0.4)' }}
+                                >
+                                  {adminActionLoading ? '⏳ Processing...' : '⚖️ Rectify ₦ ↔ kWh (Use Higher Value)'}
+                                </button>
+
                                 {/* Token result display */}
                                 {stronTokenResult && (
                                   <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.4)', borderRadius: '6px', padding: '12px', marginBottom: '16px' }}>
