@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Zap, Activity, Wallet, Coins, Copy, CheckCircle2, History, CheckCircle, XCircle, AlertCircle, Key, Power, AlertTriangle, Lock, TrendingUp, TrendingDown } from 'lucide-react';
 import { BASE_URL } from '../../config';
+import { getMonthlyPaymentBreakdown, formatShortNaira } from '../../utils/monthlyPayments';
 import * as signalR from '@microsoft/signalr';
 
 export default function CustomerDashboard() {
@@ -222,7 +223,7 @@ export default function CustomerDashboard() {
   if (isLoading) {
     return (
       <div className="dashboard">
-        <div style={{color: 'white'}}>Loading your system data...</div>
+        <div style={{ color: 'white' }}>Loading your system data...</div>
       </div>
     );
   }
@@ -230,7 +231,7 @@ export default function CustomerDashboard() {
   if (isError || !data || !data.system) {
     return (
       <div className="dashboard">
-        <div style={{color: 'var(--danger)'}}>Failed to load system data.</div>
+        <div style={{ color: 'var(--danger)' }}>Failed to load system data.</div>
       </div>
     );
   }
@@ -368,12 +369,12 @@ export default function CustomerDashboard() {
             <AlertTriangle size={30} color={isOverloadTripped ? '#f59e0b' : '#ef4444'} style={{ flexShrink: 0 }} />
             <div>
               <div style={{ fontWeight: 700, color: isOverloadTripped ? '#f59e0b' : '#ef4444', fontSize: '1rem' }}>
-                {isOverloadTripped 
-                  ? 'System Overload Protection Activated' 
-                  : !hasEnergy 
-                    ? 'Zero Balance — Power Switched OFF' 
-                    : !isMeterOnline 
-                      ? 'Meter Offline & Power Cut' 
+                {isOverloadTripped
+                  ? 'System Overload Protection Activated'
+                  : !hasEnergy
+                    ? 'Zero Balance — Power Switched OFF'
+                    : !isMeterOnline
+                      ? 'Meter Offline & Power Cut'
                       : 'Power Cut (Relay Open)'}
               </div>
               <div style={{ fontSize: '0.86rem', color: '#cbd5e1', marginTop: '2px', lineHeight: 1.4 }}>
@@ -452,17 +453,17 @@ export default function CustomerDashboard() {
 
       <div className="stats-grid">
         <div className="stat-card">
-          <div className="stat-icon" style={{background: 'rgba(56, 189, 248, 0.1)', color: '#38bdf8'}}>
+          <div className="stat-icon" style={{ background: 'rgba(56, 189, 248, 0.1)', color: '#38bdf8' }}>
             <Zap size={24} />
           </div>
           <div className="stat-info">
             <h3>Available Units</h3>
-            <div className="stat-value">{(system.availableUnits ?? 0).toFixed(2)} <span style={{fontSize: '1rem', color: 'var(--text-muted)'}}>kWh</span></div>
+            <div className="stat-value">{(system.availableUnits ?? 0).toFixed(2)} <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>kWh</span></div>
           </div>
         </div>
 
         <div className="stat-card">
-          <div className="stat-icon" style={{background: 'rgba(168, 85, 247, 0.1)', color: '#a855f7'}}>
+          <div className="stat-icon" style={{ background: 'rgba(168, 85, 247, 0.1)', color: '#a855f7' }}>
             <Wallet size={24} />
           </div>
           <div className="stat-info">
@@ -472,7 +473,7 @@ export default function CustomerDashboard() {
         </div>
 
         <div className="stat-card">
-          <div className="stat-icon" style={{background: 'rgba(250, 204, 21, 0.1)', color: '#facc15'}}>
+          <div className="stat-icon" style={{ background: 'rgba(250, 204, 21, 0.1)', color: '#facc15' }}>
             <Coins size={24} />
           </div>
           <div className="stat-info">
@@ -482,33 +483,33 @@ export default function CustomerDashboard() {
         </div>
 
         <div className="stat-card">
-          <div className="stat-icon" style={{background: 'rgba(234, 179, 8, 0.1)', color: '#eab308'}}>
+          <div className="stat-icon" style={{ background: 'rgba(234, 179, 8, 0.1)', color: '#eab308' }}>
             <Activity size={24} />
           </div>
           <div className="stat-info">
             <h3>Current Power Draw</h3>
-            <div className="stat-value">{(system.power ?? 0).toFixed(0)} <span style={{fontSize: '1rem', color: 'var(--text-muted)'}}>W</span></div>
+            <div className="stat-value">{(system.power ?? 0).toFixed(0)} <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>W</span></div>
           </div>
         </div>
 
         <div className="stat-card">
-          <div className="stat-icon" style={{background: 'rgba(16, 185, 129, 0.1)', color: '#10b981'}}>
+          <div className="stat-icon" style={{ background: 'rgba(16, 185, 129, 0.1)', color: '#10b981' }}>
             <TrendingUp size={24} />
           </div>
           <div className="stat-info">
             <h3>Total kWh Bought</h3>
-            <div className="stat-value">{(system.cumulativeKwhBought ?? 0).toFixed(2)} <span style={{fontSize: '1rem', color: 'var(--text-muted)'}}>kWh</span></div>
+            <div className="stat-value">{(system.cumulativeKwhBought ?? 0).toFixed(2)} <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>kWh</span></div>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '4px' }}>All-time energy purchased</div>
           </div>
         </div>
 
         <div className="stat-card">
-          <div className="stat-icon" style={{background: 'rgba(239, 68, 68, 0.1)', color: '#f87171'}}>
+          <div className="stat-icon" style={{ background: 'rgba(239, 68, 68, 0.1)', color: '#f87171' }}>
             <TrendingDown size={24} />
           </div>
           <div className="stat-info">
             <h3>Total kWh Used</h3>
-            <div className="stat-value">{(system.cumulativeKwhConsumed ?? 0).toFixed(2)} <span style={{fontSize: '1rem', color: 'var(--text-muted)'}}>kWh</span></div>
+            <div className="stat-value">{(system.cumulativeKwhConsumed ?? 0).toFixed(2)} <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>kWh</span></div>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '4px' }}>All-time energy consumed</div>
           </div>
         </div>
@@ -520,25 +521,25 @@ export default function CustomerDashboard() {
 
         // Core kWh values
         const consumed = system.cumulativeKwhConsumed ?? 0; // billing metric
-        const bought   = system.cumulativeKwhBought   ?? 0; // display metric
+        const bought = system.cumulativeKwhBought ?? 0; // display metric
 
         // Resolve real loyalty settings from the plan (defaults to 1000 kWh if not configured)
         const loyaltyThreshold = plan?.loyaltyThresholdKwh && plan.loyaltyThresholdKwh > 0
           ? plan.loyaltyThresholdKwh
           : 1000;
-        const loyaltyEnabled   = plan?.loyaltyDiscountEnabled ?? true;
-        const loyaltyDiscount  = plan?.loyaltyDiscountPercent ?? 50;
-        const baseRate         = plan?.pricePerKwh ?? 2500;
-        const discountedRate   = baseRate * (1 - loyaltyDiscount / 100);
+        const loyaltyEnabled = plan?.loyaltyDiscountEnabled ?? true;
+        const loyaltyDiscount = plan?.loyaltyDiscountPercent ?? 50;
+        const baseRate = plan?.pricePerKwh ?? 2500;
+        const discountedRate = baseRate * (1 - loyaltyDiscount / 100);
 
         // Loyalty state & progress based on Total Bought (as requested)
-        const loyaltyUnlocked  = loyaltyEnabled && bought >= loyaltyThreshold;
-        const kwhToDiscount    = Math.max(0, loyaltyThreshold - bought);
+        const loyaltyUnlocked = loyaltyEnabled && bought >= loyaltyThreshold;
+        const kwhToDiscount = Math.max(0, loyaltyThreshold - bought);
 
         // Progress bar: based on bought / threshold so it tracks energy bought
         const rawProgress = Math.min(100, (bought / loyaltyThreshold) * 100);
-        const progress    = rawProgress < 2 && bought > 0 ? 2 : rawProgress;
-        const barColor    = loyaltyUnlocked
+        const progress = rawProgress < 2 && bought > 0 ? 2 : rawProgress;
+        const barColor = loyaltyUnlocked
           ? 'linear-gradient(90deg, #f59e0b, #facc15)'
           : 'linear-gradient(90deg, #38bdf8, #818cf8)';
 
@@ -554,7 +555,7 @@ export default function CustomerDashboard() {
                 </span>
                 {plan && (
                   <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>
-                  — {plan.name || plan.band}
+                    — {plan.name || plan.band}
                   </span>
                 )}
               </div>
@@ -696,9 +697,11 @@ export default function CustomerDashboard() {
           <Coins size={14} /> {redeemLoading ? 'Redeeming...' : 'Redeem Wallet Balance'}
         </button>
         {redeemResult && (
-          <div style={{ marginTop: '10px', padding: '10px', borderRadius: '6px', fontSize: '0.85rem',
+          <div style={{
+            marginTop: '10px', padding: '10px', borderRadius: '6px', fontSize: '0.85rem',
             background: redeemResult.type === 'success' ? 'rgba(34, 197, 94, 0.1)' : redeemResult.type === 'error' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(255,255,255,0.05)',
-            color: redeemResult.type === 'success' ? 'var(--success)' : redeemResult.type === 'error' ? 'var(--danger)' : 'var(--text-muted)' }}>
+            color: redeemResult.type === 'success' ? 'var(--success)' : redeemResult.type === 'error' ? 'var(--danger)' : 'var(--text-muted)'
+          }}>
             {redeemResult.text}
           </div>
         )}
@@ -717,7 +720,7 @@ export default function CustomerDashboard() {
               <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '4px' }}>Bank Name</div>
               <div style={{ fontSize: '1.2rem', fontWeight: 600, color: 'white' }}>{system.virtualBankName}</div>
             </div>
-            
+
             <div style={{ marginBottom: '16px' }}>
               <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '4px' }}>Account Name</div>
               <div style={{ fontSize: '1.2rem', fontWeight: 600, color: 'white' }}>SolarPaygo - {system.ownerName}</div>
@@ -730,7 +733,7 @@ export default function CustomerDashboard() {
                   {system.virtualAccountNumber || 'Pending...'}
                 </div>
                 {system.virtualAccountNumber && (
-                  <button 
+                  <button
                     onClick={() => handleCopy(system.virtualAccountNumber)}
                     style={{ background: 'transparent', border: 'none', color: copied ? 'var(--success)' : 'var(--text-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
                   >
@@ -805,6 +808,7 @@ export default function CustomerDashboard() {
             const penalties = system.accumulatedDailyPenalty || 0;
             const totalOwed = remaining + penalties;
             const penaltyRateLabel = system.dailyPenaltyPercent ?? 1;
+            const monthlyBreakdown = getMonthlyPaymentBreakdown(recentTransactions, months, system.agreementStartDate);
 
             return (
               <div style={{ background: 'rgba(255, 255, 255, 0.02)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '10px 12px', marginBottom: '16px' }}>
@@ -819,7 +823,7 @@ export default function CustomerDashboard() {
                 <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.06)', borderRadius: '3px', overflow: 'hidden', marginBottom: '6px' }}>
                   <div style={{ width: `${percentPaid}%`, height: '100%', background: percentPaid >= 100 ? 'var(--success)' : '#3b82f6', borderRadius: '3px', transition: 'width 0.3s' }}></div>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-muted)', flexWrap: 'wrap', gap: '6px' }}>
                   <span>🎯 Monthly Target: <strong style={{ color: '#60a5fa' }}>{formatNaira(monthlyTarget)}/mo</strong> ({months} mos)</span>
                   {penalties > 0 && (
                     <span style={{ color: '#ef4444', fontWeight: 600 }}>
@@ -827,10 +831,27 @@ export default function CustomerDashboard() {
                     </span>
                   )}
                 </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                  {monthlyBreakdown.map((m) => {
+                    const met = m.paid >= monthlyTarget && monthlyTarget > 0;
+                    const color = met ? '#34d399' : m.paid > 0 ? '#fbbf24' : 'var(--text-muted)';
+                    const bg = met ? 'rgba(16, 185, 129, 0.12)' : m.paid > 0 ? 'rgba(245, 158, 11, 0.1)' : 'rgba(255, 255, 255, 0.03)';
+                    const border = met ? 'rgba(16, 185, 129, 0.35)' : m.paid > 0 ? 'rgba(245, 158, 11, 0.3)' : 'rgba(255, 255, 255, 0.08)';
+                    return (
+                      <span
+                        key={m.index}
+                        title={`Month ${m.index} (${m.label}): Paid ${formatNaira(m.paid)} of ${formatNaira(monthlyTarget)}`}
+                        style={{ fontSize: '0.7rem', padding: '2px 7px', borderRadius: '4px', background: bg, border: `1px solid ${border}`, color, fontWeight: 600 }}
+                      >
+                        m{m.index}/{formatShortNaira(m.paid)}
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
             );
           })()}
-          
+
           <div style={{ overflowX: 'auto', maxHeight: '360px', overflowY: 'auto' }}>
             {recentTransactions?.length > 0 ? (
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>

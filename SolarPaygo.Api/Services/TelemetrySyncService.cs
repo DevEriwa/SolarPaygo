@@ -1,4 +1,4 @@
-﻿using SolarPaygo.Api.Models;
+using SolarPaygo.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -103,6 +103,10 @@ namespace SolarPaygo.Api.Services
                             continue;
                         }
 
+                        // Reload fresh DB state AFTER the slow Stron HTTP call so any payment or
+                        // admin update that arrived while querying Stron is never overwritten.
+                        await db.Entry(sys).ReloadAsync(cancellationToken);
+
                         // 1. Offline Recharge Auto-Delivery: Deliver any pending offline tokens now that meter is online
                         var undeliveredTokens = await db.Transactions
                             .Where(t => t.SolarSystemId == sys.Id && !t.IsDeliveredToMeter && !string.IsNullOrEmpty(t.StsToken))
@@ -168,7 +172,8 @@ namespace SolarPaygo.Api.Services
                                 var autoTx = new Transaction
                                 {
                                     SolarSystemId = sys.Id,
-                                    AmountPaid = usedAmount,
+                                    // Wallet funds were already counted in AmountPaid when the payment arrived.
+                                    AmountPaid = 0m,
                                     UnitsAdded = actualUnitsVended,
                                     UsedAmount = usedAmount,
                                     AddedToWallet = 0m,
@@ -182,6 +187,7 @@ namespace SolarPaygo.Api.Services
                                 };
 
                                 sys.AvailableUnits += actualUnitsVended;
+                                sys.PrepaidNairaBalance += usedAmount;
                                 sys.CumulativeKwhBought += actualUnitsVended;
                                 sys.PendingWalletBalance = walletAfter;
 
@@ -229,6 +235,7 @@ namespace SolarPaygo.Api.Services
                             sys.Status = "Locked";
                             sys.RelayState = "0";
                             await vendingService.SetRemoteSwitchAsync(sys.StronMeterId, turnOn: false);
+                            await db.SaveChangesAsync(cancellationToken);
                             continue; 
                         }
 
@@ -266,8 +273,16 @@ namespace SolarPaygo.Api.Services
                                     sys.DailyAmountCharged += amountToDeduct;
                                 }
 
-                                // Core Business Rule: Balance == 0 -> Cut Power (Lock Relay); Balance > 0 -> Enable Power (Close Relay)
-                                if (sys.PrepaidNairaBalance <= 0 || sys.AvailableUnits <= 0)
+                                // Core Business Rule:
+                                // - On Time-Floor plans (or legacy unassigned), cut if PrepaidNairaBalance <= 0 || AvailableUnits <= 0.
+                                // - On plain per-kWh plans (TimeFloorProtectionEnabled == false), only cut when BOTH are depleted
+                                //   so a customer with remaining kWh on their meter isn't cut off early.
+                                bool timeFloorActive = sys.PricePlan?.TimeFloorProtectionEnabled ?? true;
+                                bool shouldCutRelay = timeFloorActive
+                                    ? (sys.PrepaidNairaBalance <= 0 || sys.AvailableUnits <= 0)
+                                    : (sys.PrepaidNairaBalance <= 0 && sys.AvailableUnits <= 0);
+
+                                if (shouldCutRelay)
                                 {
                                     if (sys.Status != "Locked" || sys.RelayState != "0")
                                     {
@@ -277,7 +292,7 @@ namespace SolarPaygo.Api.Services
                                         await vendingService.SetRemoteSwitchAsync(sys.StronMeterId, turnOn: false);
                                     }
                                 }
-                                else if (sys.PrepaidNairaBalance > 0 && sys.AvailableUnits > 0)
+                                else if (timeFloorActive ? (sys.PrepaidNairaBalance > 0 && sys.AvailableUnits > 0) : (sys.PrepaidNairaBalance > 0 || sys.AvailableUnits > 0))
                                 {
                                     if (sys.Status == "Locked" || sys.RelayState == "0")
                                     {
@@ -286,6 +301,19 @@ namespace SolarPaygo.Api.Services
                                         sys.RelayState = "1";
                                         await vendingService.SetRemoteSwitchAsync(sys.StronMeterId, turnOn: true);
                                     }
+                                }
+                            }
+
+                            // Safe auto-rectify on plain per-kWh plans ONLY when BOTH balances are > 0
+                            // (never turns ₦0 into free credit, never erases Time-Floor, and never auto-vends Stron in a loop).
+                            if (sys.PricePlan != null && !sys.PricePlan.TimeFloorProtectionEnabled &&
+                                sys.PrepaidNairaBalance > 0m && sys.AvailableUnits > 0m)
+                            {
+                                decimal currentRate = PricingEngine.ResolveRate(sys);
+                                decimal kwhValueNaira = Math.Round(sys.AvailableUnits * currentRate, 2);
+                                if (kwhValueNaira > sys.PrepaidNairaBalance + 1m)
+                                {
+                                    sys.PrepaidNairaBalance = kwhValueNaira;
                                 }
                             }
 
@@ -298,6 +326,9 @@ namespace SolarPaygo.Api.Services
                             sys.LastSyncKwh = status.CumulativeConsumption;
                             sys.LastBillingDate = now.Date;
                         }
+
+                        // Save this system immediately instead of holding stale entities across the entire loop
+                        await db.SaveChangesAsync(cancellationToken);
                     }
                     catch (Exception ex)
                     {
@@ -305,8 +336,7 @@ namespace SolarPaygo.Api.Services
                     }
                 }
 
-                await db.SaveChangesAsync(cancellationToken);
-                _logger.LogInformation("[TelemetrySync] Background sync successfully saved changes to database.");
+                _logger.LogInformation("[TelemetrySync] Background sync cycle completed.");
             }
             catch (Exception ex)
             {
