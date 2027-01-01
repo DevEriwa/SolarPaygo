@@ -228,12 +228,8 @@ namespace SolarPaygo.Api.Controllers
                         sys.DailyAmountCharged += amountToDeduct; // Mark as charged for the day
                     }
 
-                    // Enforce lock if balance/units are depleted (plain per-kWh plans require both <= 0)
-                    bool timeFloorActive = sys.PricePlan?.TimeFloorProtectionEnabled ?? true;
-                    bool shouldCutRelay = timeFloorActive
-                        ? (sys.PrepaidNairaBalance <= 0 || sys.AvailableUnits <= 0)
-                        : (sys.PrepaidNairaBalance <= 0 && sys.AvailableUnits <= 0);
-                    if (shouldCutRelay)
+                    // Enforce lock if prepaid balance or units are fully depleted
+                    if (sys.PrepaidNairaBalance <= 0 || sys.AvailableUnits <= 0)
                     {
                         if (sys.Status != "Locked")
                         {
@@ -1053,7 +1049,6 @@ namespace SolarPaygo.Api.Controllers
             };
 
             system.AvailableUnits += actualUnitsVended;
-            system.PrepaidNairaBalance += usedAmount;
             system.CumulativeKwhBought += actualUnitsVended;
             system.PendingWalletBalance = walletAfter;
 

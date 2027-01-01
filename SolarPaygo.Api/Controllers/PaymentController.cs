@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -8,12 +8,10 @@ using SolarPaygo.Api.Models;
 using SolarPaygo.Api.Services;
 using SolarPaygo.Api.Hubs;
 using Microsoft.AspNetCore.SignalR;
-using System.Collections.Concurrent;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Threading;
 using System.Threading.Tasks;
 
 namespace SolarPaygo.Api.Controllers
@@ -364,8 +362,6 @@ namespace SolarPaygo.Api.Controllers
 
         // --- INTERNAL LOGIC ---
 
-        private static readonly ConcurrentDictionary<string, SemaphoreSlim> _referenceLocks = new();
-
         private async Task<(bool Success, string Message, Transaction? Transaction, SolarSystem? System)> ProcessPaymentInternal(
             string virtualAccountNumber,
             string customerIdentifier,
@@ -376,28 +372,6 @@ namespace SolarPaygo.Api.Controllers
             {
                 return (false, "Invalid amount", null, null);
             }
-
-            // Serialize concurrent requests for the same PaymentReference (e.g. Squad webhook +
-            // SquadPaymentSyncService arriving simultaneously) so Stron never vends two tokens.
-            string lockKey = string.IsNullOrWhiteSpace(reference) ? Guid.NewGuid().ToString("N") : reference.Trim();
-            var refLock = _referenceLocks.GetOrAdd(lockKey, _ => new SemaphoreSlim(1, 1));
-            await refLock.WaitAsync();
-            try
-            {
-                return await ProcessPaymentInternalCore(virtualAccountNumber, customerIdentifier, amountPaid, reference);
-            }
-            finally
-            {
-                refLock.Release();
-            }
-        }
-
-        private async Task<(bool Success, string Message, Transaction? Transaction, SolarSystem? System)> ProcessPaymentInternalCore(
-            string virtualAccountNumber,
-            string customerIdentifier,
-            decimal amountPaid,
-            string reference)
-        {
 
             // Prevent duplicate webhook processing (Idempotency check)
             bool txExists = await _context.Transactions.AnyAsync(t => t.PaymentReference == reference);
@@ -426,9 +400,12 @@ namespace SolarPaygo.Api.Controllers
                 return (false, "Configuration error: No meter ID is linked to this solar system. Please contact your administrator to complete the setup before making a payment.", null, null);
             }
 
-            // Deposit into PendingWalletBalance first; PrepaidNairaBalance is credited only when
-            // tokens are actually vended (in TryVendFromWalletAsync / TelemetrySyncService / AdminRedeemWallet)
-            // so offline or below-threshold wallet funds are never drained before units are delivered.
+            // Feeds the daily hybrid-billing/relay-lock subsystem (DashboardController/
+            // TelemetrySyncService) — unrelated to vending, left completely unchanged.
+            system.PrepaidNairaBalance += amountPaid;
+
+            // Vend-only pool: naira paid but not yet converted into units. Kept separate from
+            // PrepaidNairaBalance so repeated payments don't re-vend off the full historical total.
             system.PendingWalletBalance += amountPaid;
 
             // Check if meter is online:
@@ -500,35 +477,9 @@ namespace SolarPaygo.Api.Controllers
 
             if (vendOutcome.Outcome == WalletVendOutcome.InsufficientBalance)
             {
-                // Record a Transaction with PaymentReference so SquadPaymentSyncService idempotency
-                // never re-credits the same below-threshold payment on subsequent 2-minute syncs.
-                var walletTx = new Transaction
-                {
-                    SolarSystemId = system.Id,
-                    AmountPaid = amountPaid,
-                    UnitsAdded = 0m,
-                    UsedAmount = 0m,
-                    AddedToWallet = amountPaid,
-                    WalletBalanceAfter = system.PendingWalletBalance,
-                    RateAtTime = vendOutcome.Rate,
-                    Status = "In Wallet (Below Min Threshold)",
-                    StsToken = null,
-                    PaymentReference = reference,
-                    TransactionDate = DateTime.UtcNow,
-                    IsDeliveredToMeter = false
-                };
-                _context.Transactions.Add(walletTx);
-
                 _logger.LogInformation("[ProcessPayment] Payment of ₦{Amount} added to pending wallet for account {Acc}. Pending wallet: ₦{Wallet} (below ₦{Threshold:N2} minimum token threshold at this rate).", amountPaid, virtualAccountNumber, vendOutcome.WalletBalance, vendOutcome.MinimumThreshold);
                 await _context.SaveChangesAsync();
-
-                try
-                {
-                    await _hubContext.Clients.Group(system.HardwareId).SendAsync("ReceiveSystemUpdate");
-                }
-                catch (Exception ex) { _logger.LogError(ex, "Failed to broadcast SignalR update."); }
-
-                return (true, $"Payment of ₦{amountPaid:N2} added to your wallet. Pending wallet balance is ₦{vendOutcome.WalletBalance:N2}. Minimum ₦{vendOutcome.MinimumThreshold:N2} required to generate a 0.1 kWh token at your current rate.", walletTx, system);
+                return (true, $"Payment of ₦{amountPaid:N2} added to your wallet. Pending wallet balance is ₦{vendOutcome.WalletBalance:N2}. Minimum ₦{vendOutcome.MinimumThreshold:N2} required to generate a 0.1 kWh token at your current rate.", null, system);
             }
 
             // Vended successfully.
@@ -701,9 +652,8 @@ namespace SolarPaygo.Api.Controllers
                 IsDeliveredToMeter = otaSuccess
             };
 
-            // Update system units & prepaid naira balance for the exact amount vended
+            // Update system units
             system.AvailableUnits += actualUnitsVended;
-            system.PrepaidNairaBalance += usedAmount;
             system.CumulativeKwhBought += actualUnitsVended; // Track total units ever purchased
 
             // Deduct exactly what was converted from the pending wallet, leaving any true
