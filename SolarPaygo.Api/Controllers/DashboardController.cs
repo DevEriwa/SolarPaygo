@@ -228,12 +228,8 @@ namespace SolarPaygo.Api.Controllers
                         sys.DailyAmountCharged += amountToDeduct; // Mark as charged for the day
                     }
 
-                    // Enforce lock if balance/units are depleted (plain per-kWh plans require both <= 0)
-                    bool timeFloorActive = sys.PricePlan?.TimeFloorProtectionEnabled ?? true;
-                    bool shouldCutRelay = timeFloorActive
-                        ? (sys.PrepaidNairaBalance <= 0 || sys.AvailableUnits <= 0)
-                        : (sys.PrepaidNairaBalance <= 0 && sys.AvailableUnits <= 0);
-                    if (shouldCutRelay)
+                    // Enforce lock if prepaid balance or units are fully depleted
+                    if (sys.PrepaidNairaBalance <= 0 || sys.AvailableUnits <= 0)
                     {
                         if (sys.Status != "Locked")
                         {
@@ -1039,8 +1035,7 @@ namespace SolarPaygo.Api.Controllers
             var tx = new Transaction
             {
                 SolarSystemId = system.Id,
-                // Wallet funds were already counted in AmountPaid when the payment arrived.
-                AmountPaid = 0m,
+                AmountPaid = usedAmount,
                 UnitsAdded = actualUnitsVended,
                 UsedAmount = usedAmount,
                 AddedToWallet = 0m,
@@ -1054,7 +1049,6 @@ namespace SolarPaygo.Api.Controllers
             };
 
             system.AvailableUnits += actualUnitsVended;
-            system.PrepaidNairaBalance += usedAmount;
             system.CumulativeKwhBought += actualUnitsVended;
             system.PendingWalletBalance = walletAfter;
 
@@ -1076,93 +1070,6 @@ namespace SolarPaygo.Api.Controllers
                 walletBalance = walletAfter,
                 message = $"Successfully vended {actualUnitsVended:F2} kWh from wallet to meter {system.StronMeterId}."
             });
-        }
-
-        /// <summary>
-        /// Safely rectifies PrepaidNairaBalance and meter kWh using the higher of the two values
-        /// (when both or either needs alignment) without double-counting AmountPaid in history.
-        /// </summary>
-        [Authorize(Roles = "Admin,SuperAdmin")]
-        [HttpPost("systems/{id}/rectify-balance")]
-        public async Task<IActionResult> RectifyBalance(int id)
-        {
-            var system = await _context.SolarSystems
-                .Where(s => s.DeletedAt == null)
-                .Include(s => s.PricePlan)
-                .FirstOrDefaultAsync(s => s.Id == id);
-            if (system == null) return NotFound("Solar system not found.");
-            if (string.IsNullOrWhiteSpace(system.StronMeterId))
-                return BadRequest(new { message = "No Stron meter linked to this system." });
-
-            var liveStatus = await _vendingService.QueryMeterStatusAsync(system.StronMeterId, DateTime.UtcNow);
-            if (liveStatus != null)
-            {
-                system.AvailableUnits = liveStatus.ResidualAmount;
-                system.LastSyncTime = DateTime.UtcNow;
-                system.LastSyncKwh = liveStatus.CumulativeConsumption;
-            }
-
-            decimal rate = PricingEngine.ResolveRate(system);
-            decimal kwhValueNaira = Math.Round(system.AvailableUnits * rate, 2);
-
-            if (kwhValueNaira > system.PrepaidNairaBalance + 1m)
-            {
-                system.PrepaidNairaBalance = kwhValueNaira;
-                await _context.SaveChangesAsync();
-                return Ok(new { message = $"Rectified Naira balance to ₦{system.PrepaidNairaBalance:N2} to match {system.AvailableUnits:F2} kWh on meter." });
-            }
-
-            decimal nairaDiff = system.PrepaidNairaBalance - kwhValueNaira;
-            decimal minThreshold = 0.1m * rate;
-            if (nairaDiff >= minThreshold)
-            {
-                decimal unitsToVend = Math.Round(nairaDiff / rate, 1, MidpointRounding.AwayFromZero);
-                if (unitsToVend < 0.1m) unitsToVend = 0.1m;
-
-                var vendResult = await _vendingService.GenerateVendingTokenAsync(system.StronMeterId, unitsToVend, isVendByUnit: true);
-                if (vendResult == null || string.IsNullOrWhiteSpace(vendResult.Token))
-                    return BadRequest(new { message = "Stron server could not generate rectification token." });
-
-                decimal actualUnits = vendResult.Units > 0 ? vendResult.Units : unitsToVend;
-                bool otaSuccess = await _vendingService.SendTokenRemotelyAsync(system.StronMeterId, vendResult.Token);
-
-                var tx = new Transaction
-                {
-                    SolarSystemId = system.Id,
-                    AmountPaid = 0m, // Rectification only — never inflate Payment Progress
-                    UnitsAdded = actualUnits,
-                    UsedAmount = Math.Round(actualUnits * rate, 2),
-                    AddedToWallet = 0m,
-                    WalletBalanceAfter = system.PendingWalletBalance,
-                    RateAtTime = rate,
-                    Status = "Completed",
-                    StsToken = vendResult.Token,
-                    PaymentReference = "ADMIN_RECTIFY_" + DateTime.UtcNow.ToString("yyyyMMddHHmmss"),
-                    TransactionDate = DateTime.UtcNow,
-                    IsDeliveredToMeter = otaSuccess
-                };
-
-                system.AvailableUnits += actualUnits;
-                system.CumulativeKwhBought += actualUnits;
-                if (system.AvailableUnits > 0 || system.PrepaidNairaBalance > 0)
-                {
-                    system.Status = "Active";
-                    system.RelayState = "1";
-                    await _vendingService.SetRemoteSwitchAsync(system.StronMeterId, turnOn: true);
-                }
-
-                _context.Transactions.Add(tx);
-                await _context.SaveChangesAsync();
-
-                return Ok(new
-                {
-                    token = vendResult.Token,
-                    message = $"Rectified meter: vended +{actualUnits:F2} kWh to match ₦{system.PrepaidNairaBalance:N2}."
-                });
-            }
-
-            await _context.SaveChangesAsync();
-            return Ok(new { message = "Naira balance and meter kWh are already aligned." });
         }
 
         // Helper Split Name Methods for Squad Model
